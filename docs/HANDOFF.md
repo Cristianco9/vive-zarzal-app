@@ -119,7 +119,7 @@ npm run lint
 
 6. Verificación de documentos por un administrador (la gestión propia y los soportes ya están implementados).
 7. Direcciones y selectores de país/departamento/ciudad.
-8. Notificaciones al recibir likes, comentarios y calificaciones.
+8. ~~Notificaciones al recibir likes, comentarios y calificaciones.~~ (la creación automática ya está implementada; ver `src/utils/notificationService.js`)
 9. Búsqueda y paginación del feed.
 10. Recuperación de contraseña y verificación de correo.
 
@@ -141,6 +141,11 @@ npm run lint
 * La alerta de `npm audit` en producción proviene de `uuid` dentro de Sequelize 6; corregirla implica una actualización mayor del ORM.
 * Índices únicos parciales en `reports` para impedir que un usuario reporte dos veces el mismo contenido.
 * Los soportes de documentos viven en `storage/supports/`, fuera de `src/public/` y sin versionar. El nombre lo genera el servidor, solo el dueño los descarga y la autorización corre antes de Multer. El filtro valida el tipo MIME declarado, no los bytes del archivo.
+* Las notificaciones se crean desde `src/utils/notificationService.js` (`notifyInteraction` y `safeNotify`), llamadas desde `interactionController.js`. Un fallo al notificar se registra en consola y no rompe la acción principal.
+* Solo se notifica al autor de la publicación; las acciones sobre contenido propio no generan notificación.
+* Me gusta: una sola notificación por (autor, usuario, publicación). Quitar el me gusta no la borra y volver a darlo no la duplica.
+* Calificación: solo la primera calificación notifica; cambiar la nota no genera otra.
+* `notifications.actor_id` guarda quién hizo la acción (migración `20261129000001`, `SET NULL` si el usuario se elimina).
 
 ## Checklist para el equipo entrante
 

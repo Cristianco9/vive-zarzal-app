@@ -221,11 +221,12 @@ Publicaciones guardadas por un usuario.
 
 ### `notifications`
 
-* `user_id` FK a `users`, `CASCADE`.
-* `type`, `title`, `message`.
+* `user_id` FK a `users`, `CASCADE`. Quién recibe la notificación.
+* `actor_id` FK a `users`, `SET NULL`. Quién hizo la acción (me gusta, comentario o calificación).
+* `type` (`like`, `comment` o `rating`), `title`, `message`.
 * `related_publication_id` FK a `publications`, `SET NULL`.
 * `is_read`, `read_at`.
-* Índices por `(user_id, is_read)` y publicación relacionada.
+* Índices por `(user_id, is_read)`, publicación relacionada y `(user_id, actor_id, type, related_publication_id)`, este último para evitar notificaciones repetidas al alternar un me gusta.
 
 ### `reports`
 
