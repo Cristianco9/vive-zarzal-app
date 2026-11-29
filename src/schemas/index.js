@@ -172,4 +172,23 @@ export const documentSchema = Joi.object({
 // El tipo de documento no se cambia al editar (se elimina y se vuelve a crear).
 export const documentUpdateSchema = Joi.object(documentFields);
 
+const MAX_DB_ID = 2147483647;
+
+const locationId = (label) =>
+  Joi.number().integer().positive().max(MAX_DB_ID).required().messages({
+    'any.required': `Selecciona ${label}`,
+    'number.base': `Selecciona ${label}`,
+    'number.integer': `Selecciona ${label}`,
+    'number.positive': `Selecciona ${label}`,
+    'number.max': `Selecciona ${label}`,
+  });
+
+// Solo valida la forma de los ids; que formen una cadena coherente
+// (ciudad -> departamento -> país) lo comprueba validateLocationSelection.
+export const locationSchema = Joi.object({
+  countryId: locationId('un país'),
+  departmentId: locationId('un departamento'),
+  cityId: locationId('una ciudad'),
+});
+
 export const firstError = (error) => error.details[0].message;
