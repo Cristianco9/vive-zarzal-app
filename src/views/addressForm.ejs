@@ -1,0 +1,55 @@
+<%- include('partials/header') %>
+
+<main class="container section">
+  <div class="section-heading">
+    <h2><%= mode === 'edit' ? 'Editar dirección' : 'Nueva dirección' %></h2>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <p class="alert alert-error" role="alert"><%= error %></p>
+  <% } %>
+
+  <form
+    action="<%= mode === 'edit' ? '/profile/addresses/' + values.id + '/edit' : '/profile/addresses' %>"
+    method="post"
+    class="form"
+  >
+    <label for="label">Etiqueta (por ejemplo: Casa, Trabajo)</label>
+    <input id="label" name="label" type="text" maxlength="50" required value="<%= values.label || '' %>">
+
+    <label for="line1">Dirección</label>
+    <input id="line1" name="line1" type="text" maxlength="100" required value="<%= values.line1 || '' %>">
+
+    <label for="line2">Complemento (opcional)</label>
+    <input id="line2" name="line2" type="text" maxlength="100" value="<%= values.line2 || '' %>">
+
+    <label for="cityId">Ciudad</label>
+    <select id="cityId" name="cityId" required>
+      <option value="">Selecciona una ciudad</option>
+      <% cities.forEach((city) => { %>
+        <option value="<%= city.id %>" <%= String(values.cityId) === String(city.id) ? 'selected' : '' %>><%= city.name %></option>
+      <% }) %>
+    </select>
+
+    <label for="postalCode">Código postal (opcional)</label>
+    <input id="postalCode" name="postalCode" type="text" maxlength="20" value="<%= values.postalCode || '' %>">
+
+    <% const alreadyPrimary = mode === 'edit' && values.isPrimary === true; %>
+    <label>
+      <input
+        type="checkbox"
+        name="isPrimary"
+        <%= alreadyPrimary || values.isPrimary === 'on' ? 'checked' : '' %>
+        <%= alreadyPrimary ? 'disabled' : '' %>
+      >
+      Usar como dirección principal
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a class="btn btn-outline" href="/profile/addresses">Cancelar</a>
+    </div>
+  </form>
+</main>
+
+<%- include('partials/footer') %>
