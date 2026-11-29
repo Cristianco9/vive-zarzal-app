@@ -11,6 +11,10 @@ import {
   ratingSchema,
 } from '../schemas/index.js';
 import { httpError } from '../utils/httpError.js';
+import {
+  NOTIFICATION_TYPES,
+  safeNotify,
+} from '../utils/notificationService.js';
 
 const findPublication = async (id) => {
   const publication = await Publication.findOne({
@@ -75,6 +79,12 @@ export const toggleLike = async (req, res) => {
       userId: req.currentUser.id,
       publicationId: publication.id,
     });
+
+    await safeNotify({
+      type: NOTIFICATION_TYPES.LIKE,
+      actor: req.currentUser,
+      publication,
+    });
   }
 
   return res.redirect(`/publications/${publication.id}`);
@@ -130,8 +140,15 @@ export const rate = async (req, res) => {
     defaults: { score: value.score },
   });
 
-  if (!created) {
+    if (!created) {
     await rating.update({ score: value.score });
+  } else {
+    await safeNotify({
+      type: NOTIFICATION_TYPES.RATING,
+      actor: req.currentUser,
+      publication,
+      score: value.score,
+    });
   }
 
   return res.redirect(
@@ -156,6 +173,12 @@ export const createComment = async (req, res) => {
     userId: req.currentUser.id,
     publicationId: publication.id,
     content: value.content,
+  });
+  
+  await safeNotify({
+    type: NOTIFICATION_TYPES.COMMENT,
+    actor: req.currentUser,
+    publication,
   });
 
   return res.redirect(
