@@ -23,6 +23,7 @@
         <% if (user) { %>
           <a href="/publications/new" class="<%= path === '/publications/new' ? 'active' : '' %>">Publicar</a>
           <a href="/favorites" class="<%= path === '/favorites' ? 'active' : '' %>">Favoritos</a>
+          <a href="/profile/addresses" class="<%= path.startsWith('/profile/addresses') ? 'active' : '' %>">Direcciones</a>
         <% } %>
         <% if (can('categories:manage')) { %>
           <a href="/admin/categories" class="<%= path.startsWith('/admin') && !path.startsWith('/admin/users') && !path.startsWith('/admin/reports') ? 'active' : '' %>">Administrar</a>

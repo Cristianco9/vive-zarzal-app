@@ -1,0 +1,59 @@
+<%- include('partials/header') %>
+
+<style>
+  .address-list { display: grid; gap: 1rem; }
+  .address-item {
+    padding: 1rem;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 0.75rem;
+  }
+  .address-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+  .address-badge {
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.75rem;
+  }
+</style>
+
+<main class="container section">
+  <div class="section-heading">
+    <h2>Mis direcciones</h2>
+    <a class="btn btn-primary btn-small" href="/profile/addresses/new">Agregar dirección</a>
+  </div>
+
+  <% if (!addresses.length) { %>
+    <div class="empty-state">
+      <p>Todavía no has guardado ninguna dirección.</p>
+      <a class="btn btn-primary" href="/profile/addresses/new">Agregar mi primera dirección</a>
+    </div>
+  <% } else { %>
+    <div class="address-list">
+      <% addresses.forEach((address) => { %>
+        <article class="address-item">
+          <strong><%= address.label %></strong>
+          <% if (address.isPrimary) { %><span class="address-badge">Principal</span><% } %>
+          <p>
+            <%= address.line1 %><% if (address.line2) { %>, <%= address.line2 %><% } %><br>
+            <%= address.city ? address.city.name : '' %><% if (address.city && address.city.department) { %>, <%= address.city.department.name %><% } %>
+            <% if (address.postalCode) { %> · CP <%= address.postalCode %><% } %>
+          </p>
+          <div class="address-actions">
+            <a class="btn btn-small btn-outline" href="/profile/addresses/<%= address.id %>/edit">Editar</a>
+            <% if (!address.isPrimary) { %>
+              <form action="/profile/addresses/<%= address.id %>/primary" method="post" class="inline-form">
+                <button type="submit" class="btn btn-small btn-outline">Hacer principal</button>
+              </form>
+            <% } %>
+            <form action="/profile/addresses/<%= address.id %>/delete" method="post" class="inline-form">
+              <button type="submit" class="btn btn-small btn-outline">Eliminar</button>
+            </form>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
+
+<%- include('partials/footer') %>
