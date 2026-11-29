@@ -5,6 +5,7 @@ import {
   Like,
   Publication,
   Rating,
+  Tag,
   User,
 } from '../db/models/index.js';
 import {
@@ -18,6 +19,7 @@ import {
   deleteStoredImage,
   deleteUploadedFile,
 } from '../middlewares/upload.js';
+import { sequelize } from '../libraries/DBConnection.js';
 
 export const publicationSummaryInclude = [
   {
@@ -29,6 +31,12 @@ export const publicationSummaryInclude = [
     model: Category,
     as: 'category',
     attributes: ['id', 'name', 'slug'],
+  },
+    {
+    model: Tag,
+    as: 'tags',
+    attributes: ['id', 'name'],
+    through: { attributes: [] },
   },
   {
     model: Like,
@@ -118,6 +126,8 @@ export const toPublicationCards = async (publications, currentUser) => {
 
 const loadCategories = () =>
   Category.findAll({ order: [['name', 'ASC']] });
+
+const loadTags = () => Tag.findAll({ order: [['name', 'ASC']] });
 
 const findPublication = async (id) => {
   const publication = await Publication.findOne({
@@ -210,18 +220,26 @@ export const listFavorites = async (req, res) => {
 };
 
 export const showCreate = async (req, res) => {
-  const categories = await loadCategories();
+ 
+    const [categories, tags] = await Promise.all([
+    loadCategories(),
+    loadTags(),
+  ]);
 
   return res.render('publicationForm', {
     title: 'Nueva publicación',
     mode: 'create',
     categories,
-    values: { type: 'dish' },
+    tags,
+    values: { type: 'dish', tagIds: [] },
   });
 };
 
 export const create = async (req, res) => {
-  const categories = await loadCategories();
+    const [categories, tags] = await Promise.all([
+    loadCategories(),
+    loadTags(),
+  ]);
   const { error, value } = publicationSchema.validate(req.body, {
     abortEarly: false,
   });
@@ -232,6 +250,7 @@ export const create = async (req, res) => {
       title: 'Nueva publicación',
       mode: 'create',
       categories,
+      tags,
       values: req.body,
       error: message,
     });
@@ -245,20 +264,40 @@ export const create = async (req, res) => {
     return renderWithError('La categoría seleccionada no es válida.');
   }
 
-  const publication = await Publication.create({
-    userId: req.currentUser.id,
-    categoryId: value.categoryId,
-    type: value.type,
-    title: value.title,
-    description: value.description,
-    imageUrl: req.file ? `/uploads/${req.file.filename}` : null,
-    ingredients: value.type === 'recipe' ? value.ingredients : null,
-    instructions: value.type === 'recipe' ? value.instructions : null,
-  });
+const tagIds = value.tagIds;
+if (tagIds.length > 0) {
+  const foundTags = await Tag.count({ where: { id: tagIds } });
+  if (foundTags !== tagIds.length) {
+    return renderWithError('Alguna de las etiquetas seleccionadas no es válida.');
+  }
+}
+
+const transaction = await sequelize.transaction();
+try {
+  const publication = await Publication.create(
+    {
+      userId: req.currentUser.id,
+      categoryId: value.categoryId,
+      type: value.type,
+      title: value.title,
+      description: value.description,
+      imageUrl: req.file ? `/uploads/${req.file.filename}` : null,
+      ingredients: value.type === 'recipe' ? value.ingredients : null,
+      instructions: value.type === 'recipe' ? value.instructions : null,
+    },
+    { transaction }
+  );
+
+  await publication.setTags(tagIds, { transaction });
+  await transaction.commit();
 
   return res.redirect(
     `/publications/${publication.id}?success=${encodeURIComponent('Publicación creada.')}`
   );
+} catch (err) {
+  await transaction.rollback();
+  throw err;
+}
 };
 
 export const showDetail = async (req, res) => {
@@ -285,13 +324,21 @@ export const showEdit = async (req, res) => {
   const publication = await findPublication(req.params.id);
   assertOwner(publication, req.currentUser);
 
-  const categories = await loadCategories();
+   const [categories, tags, currentTags] = await Promise.all([
+     loadCategories(),
+     loadTags(),
+    publication.getTags({ attributes: ['id'] }),
+  ]);
 
   return res.render('publicationForm', {
     title: 'Editar publicación',
     mode: 'edit',
     categories,
-    values: publication.get({ plain: true }),
+    tags,
+    values: {
+    ...publication.get({ plain: true }),
+    tagIds: currentTags.map((tag) => tag.id),
+    },
   });
 };
 
@@ -299,7 +346,10 @@ export const update = async (req, res) => {
   const publication = await findPublication(req.params.id);
   assertOwner(publication, req.currentUser);
 
-  const categories = await loadCategories();
+    const [categories, tags] = await Promise.all([
+    loadCategories(),
+    loadTags(),
+  ]);
   const { error, value } = publicationSchema.validate(req.body, {
     abortEarly: false,
   });
@@ -310,6 +360,7 @@ export const update = async (req, res) => {
       title: 'Editar publicación',
       mode: 'edit',
       categories,
+      tags,
       values: { ...publication.get({ plain: true }), ...req.body },
       error: message,
     });
@@ -322,18 +373,37 @@ export const update = async (req, res) => {
   if (!categories.some((category) => category.id === value.categoryId)) {
     return renderWithError('La categoría seleccionada no es válida.');
   }
+  const tagIds = value.tagIds;
+  if (tagIds.length > 0) {
+  const foundTags = await Tag.count({ where: { id: tagIds } });
+  if (foundTags !== tagIds.length) {
+    return renderWithError('Alguna de las etiquetas seleccionadas no es válida.');
+  }
+  }
 
   const previousImage = publication.imageUrl;
 
-  await publication.update({
-    categoryId: value.categoryId,
-    type: value.type,
-    title: value.title,
-    description: value.description,
-    imageUrl: req.file ? `/uploads/${req.file.filename}` : previousImage,
-    ingredients: value.type === 'recipe' ? value.ingredients : null,
-    instructions: value.type === 'recipe' ? value.instructions : null,
-  });
+  const transaction = await sequelize.transaction();
+
+  try {
+    await publication.update(
+      {
+        categoryId: value.categoryId,
+        type: value.type,
+        title: value.title,
+        description: value.description,
+        imageUrl: req.file ? `/uploads/${req.file.filename}` : previousImage,
+        ingredients: value.type === 'recipe' ? value.ingredients : null,
+        instructions: value.type === 'recipe' ? value.instructions : null,
+      },
+      { transaction },
+    );
+    await publication.setTags(tagIds, { transaction });
+    await transaction.commit();
+  } catch (err) {
+    await transaction.rollback();
+    throw err;
+  }
 
   if (req.file && previousImage) {
     deleteStoredImage(previousImage);
