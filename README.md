@@ -234,6 +234,9 @@ Las imágenes subidas se guardan en `src/public/uploads/`. Ese contenido no se v
 | `POST` | `/profile/documents/:id/delete` | Eliminar documento y su soporte | Dueño |
 | `POST` | `/profile/documents/:id/support` | Subir o reemplazar el soporte (multipart, PDF/JPG/PNG, máx. 5 MB) | Dueño |
 | `GET` | `/profile/documents/:id/support` | Descargar el soporte | Dueño |
+| `GET` | `/api/countries` | Países (JSON `[{ id, name }]`) | Público |
+| `GET` | `/api/countries/:id/departments` | Departamentos de un país (JSON) | Público |
+| `GET` | `/api/departments/:id/cities` | Ciudades de un departamento (JSON) | Público |
 
 ## Modelo de datos
 
