@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   create,
   listByCategory,
+  listByTag,
   listFavorites,
   listFeed,
   remove,
@@ -17,6 +18,7 @@ export const publicationRouter = Router();
 
 publicationRouter.get('/', listFeed);
 publicationRouter.get('/categories/:slug', listByCategory);
+publicationRouter.get('/tags/:slug', listByTag);
 publicationRouter.get('/favorites', requireAuth, listFavorites);
 
 publicationRouter.get('/publications/new', requireAuth, showCreate);

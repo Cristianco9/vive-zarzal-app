@@ -47,7 +47,7 @@
       <% if (publication.tags && publication.tags.length) { %>
         <div class="detail-tags">
           <% publication.tags.forEach((tag) => { %>
-            <span class="badge badge-tag">#<%= tag.name %></span>
+            <a class="badge badge-tag" href="/tags/<%= tag.slug %>">#<%= tag.name %></a>
           <% }) %>
         </div>
       <% } %>

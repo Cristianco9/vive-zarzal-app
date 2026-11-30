@@ -35,7 +35,7 @@ export const publicationSummaryInclude = [
     {
     model: Tag,
     as: 'tags',
-    attributes: ['id', 'name'],
+    attributes: ['id', 'name', 'slug'],
     through: { attributes: [] },
   },
   {
@@ -181,6 +181,52 @@ export const listByCategory = async (req, res) => {
   return res.render('categoryFeed', {
     title: category.name,
     category,
+    publications: await toPublicationCards(publications, req.currentUser),
+  });
+};
+
+export const listByTag = async (req, res) => {
+  const tag = await Tag.findOne({ where: { slug: req.params.slug } });
+
+  if (!tag) {
+    throw httpError(404, 'Etiqueta no encontrada.');
+  }
+
+  const categorySlug = req.query.category;
+  const category = categorySlug
+    ? await Category.findOne({ where: { slug: categorySlug } })
+    : null;
+
+  if (categorySlug && !category) {
+    throw httpError(404, 'Categoría no encontrada.');
+  }
+
+  const tagged = await Publication.findAll({
+    attributes: ['id'],
+    where: {
+    isHidden: false,
+    ...(category ? { categoryId: category.id } : {}),
+  },
+    include: [
+      {
+        model: Tag,
+        as: 'tags',
+        attributes: [],
+        where: { id: tag.id },
+        through: { attributes: [] },
+      },
+    ],
+  });
+
+  const publications = await Publication.findAll({
+    where: { id: tagged.map((item) => item.id), isHidden: false },
+    include: publicationSummaryInclude,
+    order: [['createdAt', 'DESC']],
+  });
+
+  return res.render('tagFeed', {
+    title: `#${tag.name}`,
+    tag,
     publications: await toPublicationCards(publications, req.currentUser),
   });
 };
