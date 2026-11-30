@@ -8,6 +8,7 @@ import { interactionRouter } from './interactionRouter.js';
 import { adminRouter } from './adminRouter.js';
 import { adminUsersRouter } from './adminUsersRouter.js';
 import { adminReportsRouter } from './adminReportsRouter.js';
+import { adminDocumentsRouter } from './adminDocumentsRouter.js';
 import { addressRouter } from './addressRouter.js';
 
 const router = Router();
@@ -21,6 +22,7 @@ router.use(interactionRouter);
 router.use(adminRouter);
 router.use(adminUsersRouter);
 router.use(adminReportsRouter);
+router.use(adminDocumentsRouter);
 router.use(addressRouter);
 
 export default router;
