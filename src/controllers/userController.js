@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { Publication, Role, User } from '../db/models/index.js';
+import { Publication, Role, User, UserDocument } from '../db/models/index.js';
 import {
   publicationSummaryInclude,
   toPublicationCards,
@@ -30,9 +30,17 @@ export const showProfile = async (req, res) => {
     order: [['createdAt', 'DESC']],
   });
 
+  // Solo se publica si la persona tiene algún documento verificado,
+  // nunca el número ni el tipo.
+  const isVerifiedUser =
+    (await UserDocument.count({
+      where: { userId: user.id, isVerified: true },
+    })) > 0;
+
   return res.render('profile', {
     title: `${user.firstName} ${user.lastName}`,
     profileUser: user,
+    isVerifiedUser,
     publications: await toPublicationCards(publications, req.currentUser),
   });
 };

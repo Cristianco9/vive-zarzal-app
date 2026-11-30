@@ -25,16 +25,28 @@
           <a href="/favorites" class="<%= path === '/favorites' ? 'active' : '' %>">Favoritos</a>
           <a href="/profile/addresses" class="<%= path.startsWith('/profile/addresses') ? 'active' : '' %>">Direcciones</a>
         <% } %>
-        <% if (can('categories:manage')) { %>
-          <a href="/admin/categories" class="<%= path.startsWith('/admin') && !path.startsWith('/admin/users') && !path.startsWith('/admin/reports') ? 'active' : '' %>">Administrar</a>
-        <% } else if (can('tags:manage')) { %>
-          <a href="/admin/tags" class="<%= path.startsWith('/admin') && !path.startsWith('/admin/users') && !path.startsWith('/admin/reports') ? 'active' : '' %>">Administrar</a>
-        <% } %>
-        <% if (can('reports:manage')) { %>
-          <a href="/admin/reports" class="<%= path.startsWith('/admin/reports') ? 'active' : '' %>">Reportes</a>
-        <% } %>
-        <% if (can('roles:manage')) { %>
-          <a href="/admin/users" class="<%= path.startsWith('/admin/users') ? 'active' : '' %>">Usuarios</a>
+        <% const canAdmin = can('categories:manage') || can('tags:manage') || can('reports:manage') || can('documents:verify') || can('roles:manage'); %>
+        <% if (canAdmin) { %>
+          <details class="nav-dropdown">
+            <summary class="nav-dropdown-toggle <%= path.startsWith('/admin') ? 'active' : '' %>">Administración ▾</summary>
+            <div class="nav-dropdown-menu">
+              <% if (can('categories:manage')) { %>
+                <a href="/admin/categories" class="<%= path.startsWith('/admin/categories') ? 'active' : '' %>">Categorías</a>
+              <% } %>
+              <% if (can('tags:manage')) { %>
+                <a href="/admin/tags" class="<%= path.startsWith('/admin/tags') ? 'active' : '' %>">Etiquetas</a>
+              <% } %>
+              <% if (can('reports:manage')) { %>
+                <a href="/admin/reports" class="<%= path.startsWith('/admin/reports') ? 'active' : '' %>">Reportes</a>
+              <% } %>
+              <% if (can('documents:verify')) { %>
+                <a href="/admin/documents" class="<%= path.startsWith('/admin/documents') ? 'active' : '' %>">Documentos</a>
+              <% } %>
+              <% if (can('roles:manage')) { %>
+                <a href="/admin/users" class="<%= path.startsWith('/admin/users') ? 'active' : '' %>">Usuarios</a>
+              <% } %>
+            </div>
+          </details>
         <% } %>
       </nav>
 
@@ -55,5 +67,14 @@
       </div>
     </div>
   </header>
+
+  <script>
+    // Cierra el menú de administración al hacer clic fuera de él.
+    document.addEventListener('click', (event) => {
+      document.querySelectorAll('.nav-dropdown[open]').forEach((menu) => {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+      });
+    });
+  </script>
 
   <%- include('messages') %>
