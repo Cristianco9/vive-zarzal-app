@@ -974,3 +974,60 @@ p {
 .document-main p { margin: 0; }
 .document-form-heading { margin-top: 1rem; }
 .badge-verified { background: var(--success-soft); color: var(--green); }
+
+/* Admin menu */
+.nav-dropdown {
+  position: relative;
+}
+
+.nav-dropdown > summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 0.35rem 0;
+  border-bottom: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nav-dropdown > summary:hover,
+.nav-dropdown[open] > summary,
+.nav-dropdown:has(a.active) > summary {
+  color: var(--primary-dark);
+  border-bottom-color: var(--primary);
+}
+
+.nav-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow);
+}
+
+.nav-dropdown-menu a {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border-bottom: none;
+  white-space: nowrap;
+}
+
+.nav-dropdown-menu a:hover,
+.nav-dropdown-menu a.active {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border-bottom: none;
+}
