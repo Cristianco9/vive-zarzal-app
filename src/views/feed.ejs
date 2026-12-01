@@ -43,7 +43,7 @@
   <section class="container section">
     <div class="section-heading">
       <h2>Publicaciones recientes</h2>
-      <span class="muted"><%= publications.length %> publicaciones</span>
+      <span class="muted"><%= pagination.total %> <%= pagination.total === 1 ? 'publicación' : 'publicaciones' %></span>
     </div>
 
     <% if (!publications.length) { %>
@@ -61,6 +61,7 @@
           <%- include('partials/publicationCard', { publication }) %>
         <% }) %>
       </div>
+      <%- include('partials/pagination') %>
     <% } %>
   </section>
 </main>
