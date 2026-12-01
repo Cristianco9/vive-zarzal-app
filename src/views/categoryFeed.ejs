@@ -14,7 +14,7 @@
         <p class="muted"><%= category.description %></p>
       <% } %>
     </div>
-    <span class="muted"><%= publications.length %> publicaciones</span>
+    <span class="muted"><%= pagination.total %> <%= pagination.total === 1 ? 'publicación' : 'publicaciones' %></span>
   </div>
 
   <% if (!publications.length) { %>
@@ -28,6 +28,7 @@
         <%- include('partials/publicationCard', { publication }) %>
       <% }) %>
     </div>
+    <%- include('partials/pagination') %>
   <% } %>
 </main>
 

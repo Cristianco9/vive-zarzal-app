@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import {
   Category,
   Comment,
@@ -20,6 +21,11 @@ import {
   deleteUploadedFile,
 } from '../middlewares/upload.js';
 import { sequelize } from '../libraries/DBConnection.js';
+import {
+  buildPagination,
+  pageUrl,
+  parsePagination,
+} from '../utils/pagination.js';
 
 export const publicationSummaryInclude = [
   {
@@ -147,21 +153,68 @@ const assertOwner = (publication, user) => {
   }
 };
 
+const FEED_ORDER = [
+  ['createdAt', 'DESC'],
+  ['id', 'DESC'],
+];
+
+// Trae una página de publicaciones. Primero se pagina solo por id (consulta
+// barata que usa el índice de created_at) y luego se cargan las relaciones
+// únicamente de esas filas, para que limit/offset no se rompan con los joins.
+// Si la página pedida queda fuera de rango se devuelve redirectTo apuntando a
+// la última página, en vez de fallar o mostrar una lista confusa.
+const fetchPublicationPage = async ({ req, where }) => {
+  const requested = parsePagination(req.query);
+  const total = await Publication.count({ where });
+  const pagination = buildPagination({ ...requested, total });
+
+  const buildUrl = (page) =>
+    pageUrl(req.path, req.query, page, requested.limit);
+
+  if (requested.page > pagination.totalPages) {
+    return { redirectTo: buildUrl(pagination.totalPages) };
+  }
+
+  const rows = await Publication.findAll({
+    attributes: ['id'],
+    where,
+    order: FEED_ORDER,
+    limit: requested.limit,
+    offset: requested.offset,
+  });
+  const ids = rows.map((row) => row.id);
+
+  const publications = ids.length
+    ? await Publication.findAll({
+        where: { id: ids },
+        include: publicationSummaryInclude,
+      })
+    : [];
+
+  const byId = new Map(publications.map((item) => [item.id, item]));
+  const ordered = ids.map((id) => byId.get(id)).filter(Boolean);
+
+  return {
+    publications: await toPublicationCards(ordered, req.currentUser),
+    pagination,
+    pageUrl: buildUrl,
+  };
+};
+
 export const listFeed = async (req, res) => {
-  const [publications, categories] = await Promise.all([
-    Publication.findAll({
-      where: { isHidden: false },
-      include: publicationSummaryInclude,
-      order: [['createdAt', 'DESC']],
-      limit: 30,
-    }),
+  const [result, categories] = await Promise.all([
+    fetchPublicationPage({ req, where: { isHidden: false } }),
     loadCategories(),
   ]);
 
+  if (result.redirectTo) {
+    return res.redirect(result.redirectTo);
+  }
+
   return res.render('feed', {
     title: 'Inicio',
-    publications: await toPublicationCards(publications, req.currentUser),
     categories,
+    ...result,
   });
 };
 
@@ -172,16 +225,19 @@ export const listByCategory = async (req, res) => {
     throw httpError(404, 'Categoría no encontrada.');
   }
 
-  const publications = await Publication.findAll({
+  const result = await fetchPublicationPage({
+    req,
     where: { categoryId: category.id, isHidden: false },
-    include: publicationSummaryInclude,
-    order: [['createdAt', 'DESC']],
   });
+
+  if (result.redirectTo) {
+    return res.redirect(result.redirectTo);
+  }
 
   return res.render('categoryFeed', {
     title: category.name,
     category,
-    publications: await toPublicationCards(publications, req.currentUser),
+    ...result,
   });
 };
 
@@ -201,33 +257,27 @@ export const listByTag = async (req, res) => {
     throw httpError(404, 'Categoría no encontrada.');
   }
 
-  const tagged = await Publication.findAll({
-    attributes: ['id'],
+  const result = await fetchPublicationPage({
+    req,
     where: {
-    isHidden: false,
-    ...(category ? { categoryId: category.id } : {}),
-  },
-    include: [
-      {
-        model: Tag,
-        as: 'tags',
-        attributes: [],
-        where: { id: tag.id },
-        through: { attributes: [] },
+      isHidden: false,
+      ...(category ? { categoryId: category.id } : {}),
+      id: {
+        [Op.in]: sequelize.literal(
+          `(SELECT publication_id FROM publication_tags WHERE tag_id = ${Number(tag.id)})`
+        ),
       },
-    ],
+    },
   });
 
-  const publications = await Publication.findAll({
-    where: { id: tagged.map((item) => item.id), isHidden: false },
-    include: publicationSummaryInclude,
-    order: [['createdAt', 'DESC']],
-  });
+  if (result.redirectTo) {
+    return res.redirect(result.redirectTo);
+  }
 
   return res.render('tagFeed', {
     title: `#${tag.name}`,
     tag,
-    publications: await toPublicationCards(publications, req.currentUser),
+    ...result,
   });
 };
 
