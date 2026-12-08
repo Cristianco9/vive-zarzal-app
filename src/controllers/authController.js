@@ -7,9 +7,17 @@ import {
 } from '../utils/auth.js';
 import {
   firstError,
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
 } from '../schemas/index.js';
+import { sendMail } from '../utils/mailer.js';
+import {
+  createResetToken,
+  findValidResetToken,
+  markResetTokenUsed,
+} from '../utils/passwordReset.js';
 
 const cookieOptions = {
   httpOnly: true,
@@ -136,5 +144,123 @@ export const logout = (req, res) => {
   res.clearCookie('authentication');
   return res.redirect(
     `/?success=${encodeURIComponent('Sesión cerrada correctamente.')}`
+  );
+};
+const appUrl = () =>
+  process.env.APP_URL || `http://localhost:${process.env.APP_PORT || 3377}`;
+
+const FORGOT_MESSAGE =
+  'Si el correo está registrado, te enviamos las instrucciones para restablecer tu contraseña.';
+
+export const showForgotPassword = (req, res) => {
+  if (req.currentUser) {
+    return res.redirect('/');
+  }
+  return res.render('forgotPassword', {
+    title: 'Recuperar contraseña',
+    values: {},
+  });
+};
+
+export const forgotPassword = async (req, res) => {
+  const { error, value } = forgotPasswordSchema.validate(req.body, {
+    abortEarly: false,
+  });
+
+  if (error) {
+    return res.status(400).render('forgotPassword', {
+      title: 'Recuperar contraseña',
+      error: firstError(error),
+      values: req.body,
+    });
+  }
+
+  try {
+    const user = await User.findOne({ where: { email: value.email } });
+
+    if (user) {
+      const token = await createResetToken(user.id);
+      const link = `${appUrl()}/reset-password?token=${token}`;
+
+      await sendMail({
+        to: user.email,
+        subject: 'Restablece tu contraseña',
+        text: `Hola ${user.firstName}, usa este enlace para restablecer tu contraseña (vence en 1 hora): ${link}`,
+        html: `<p>Hola ${user.firstName},</p><p>Usa este enlace para restablecer tu contraseña (vence en 1 hora):</p><p><a href="${link}">${link}</a></p><p>Si no lo pediste, ignora este correo.</p>`,
+      });
+    }
+  } catch (err) {
+    // No se informa al usuario: la respuesta es la misma exista o no el correo.
+    console.error('Error al enviar la recuperación de contraseña:', err);
+  }
+
+  return res.redirect(`/login?success=${encodeURIComponent(FORGOT_MESSAGE)}`);
+};
+
+export const showResetPassword = async (req, res) => {
+  if (req.currentUser) {
+    return res.redirect('/');
+  }
+
+  const token = String(req.query.token || '');
+  const record = token ? await findValidResetToken(token) : null;
+
+  if (!record) {
+    return res.status(400).render('resetPassword', {
+      title: 'Restablecer contraseña',
+      error: 'El enlace no es válido o ya venció. Solicita uno nuevo.',
+      invalidToken: true,
+      token: '',
+    });
+  }
+
+  return res.render('resetPassword', {
+    title: 'Restablecer contraseña',
+    invalidToken: false,
+    token,
+  });
+};
+
+export const resetPassword = async (req, res) => {
+  const { error, value } = resetPasswordSchema.validate(req.body, {
+    abortEarly: false,
+  });
+
+  if (error) {
+    return res.status(400).render('resetPassword', {
+      title: 'Restablecer contraseña',
+      error: firstError(error),
+      invalidToken: false,
+      token: req.body.token || '',
+    });
+  }
+
+  const record = await findValidResetToken(value.token);
+
+  if (!record) {
+    return res.status(400).render('resetPassword', {
+      title: 'Restablecer contraseña',
+      error: 'El enlace no es válido o ya venció. Solicita uno nuevo.',
+      invalidToken: true,
+      token: '',
+    });
+  }
+
+  const user = await User.findByPk(record.userId);
+
+  if (!user) {
+    return res.status(400).render('resetPassword', {
+      title: 'Restablecer contraseña',
+      error: 'El enlace no es válido o ya venció. Solicita uno nuevo.',
+      invalidToken: true,
+      token: '',
+    });
+  }
+
+  await user.update({ password: await hashPassword(value.password) });
+  await markResetTokenUsed(record);
+
+  return res.redirect(
+    `/login?success=${encodeURIComponent('Contraseña actualizada. Ya puedes iniciar sesión.')}`
   );
 };
