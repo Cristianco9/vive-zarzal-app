@@ -41,18 +41,48 @@
   </section>
 
   <section class="container section">
+    <form class="search-form" action="/" method="GET" role="search">
+      <div class="form-row">
+        <input
+          type="search"
+          name="q"
+          value="<%= searchQuery %>"
+          placeholder="Buscar platos, recetas o ingredientes..."
+          aria-label="Buscar publicaciones"
+        />
+        <% if (selectedCategory) { %>
+          <input type="hidden" name="category" value="<%= selectedCategory.slug %>" />
+        <% } %>
+        <button class="btn btn-primary" type="submit">Buscar</button>
+        <% if (searchQuery || selectedCategory) { %>
+          <a class="btn btn-outline" href="/">Limpiar</a>
+        <% } %>
+      </div>
+    </form>
+
     <div class="section-heading">
-      <h2>Publicaciones recientes</h2>
+      <h2>
+        <% if (searchQuery) { %>
+          Resultados para "<%= searchQuery %>"
+        <% } else { %>
+          Publicaciones recientes
+        <% } %>
+      </h2>
       <span class="muted"><%= pagination.total %> <%= pagination.total === 1 ? 'publicación' : 'publicaciones' %></span>
     </div>
 
     <% if (!publications.length) { %>
       <div class="empty-state">
-        <p>Todavía no hay publicaciones.</p>
-        <% if (currentUser) { %>
-          <a class="btn btn-primary" href="/publications/new">Sé la primera persona en publicar</a>
+        <% if (searchQuery) { %>
+          <p>No encontramos publicaciones que coincidan con "<%= searchQuery %>".</p>
+          <a class="btn btn-outline" href="/">Ver todas las publicaciones</a>
         <% } else { %>
-          <a class="btn btn-primary" href="/register">Únete y comparte tu primera receta</a>
+          <p>Todavía no hay publicaciones.</p>
+          <% if (currentUser) { %>
+            <a class="btn btn-primary" href="/publications/new">Sé la primera persona en publicar</a>
+          <% } else { %>
+            <a class="btn btn-primary" href="/register">Únete y comparte tu primera receta</a>
+          <% } %>
         <% } %>
       </div>
     <% } else { %>
