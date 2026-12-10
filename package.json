@@ -18,7 +18,7 @@
   "engines": {
     "node": ">=18"
   },
-  "scripts": {
+"scripts": {
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "lint": "eslint src tests",
@@ -32,9 +32,11 @@
     "seeds:generate": "sequelize-cli seed:generate --config src/db/config.cjs --seeders-path src/db/seeders --name",
     "seeds:run": "sequelize-cli db:seed:all --config src/db/config.cjs --migrations-path src/db/migrations --models-path src/db/models --seeders-path src/db/seeders",
     "seeds:revert": "sequelize-cli db:seed:undo --config src/db/config.cjs --migrations-path src/db/migrations --models-path src/db/models --seeders-path src/db/seeders",
-    "seeds:delete": "sequelize-cli db:seed:undo:all --config src/db/config.cjs --migrations-path src/db/migrations --models-path src/db/models --seeders-path src/db/seeders"
+    "seeds:delete": "sequelize-cli db:seed:undo:all --config src/db/config.cjs --migrations-path src/db/migrations --models-path src/db/models --seeders-path src/db/seeders",
+    "images:migrate": "node scripts/migrate-images-to-s3.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1188.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",

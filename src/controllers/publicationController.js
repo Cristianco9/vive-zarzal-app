@@ -18,7 +18,7 @@ import {
 import { httpError } from '../utils/httpError.js';
 import {
   deleteStoredImage,
-  deleteUploadedFile,
+  saveUploadedImage,
 } from '../middlewares/upload.js';
 import { sequelize } from '../libraries/DBConnection.js';
 import {
@@ -167,11 +167,6 @@ const combineWhere = (...clauses) => {
   return { [Op.and]: valid };
 };
 
-// Trae una página de publicaciones. Primero se pagina solo por id (consulta
-// barata que usa el índice de created_at) y luego se cargan las relaciones
-// únicamente de esas filas, para que limit/offset no se rompan con los joins.
-// Si la página pedida queda fuera de rango se devuelve redirectTo apuntando a
-// la última página, en vez de fallar o mostrar una lista confusa.
 const fetchPublicationPage = async ({ req, where }) => {
   const requested = parsePagination(req.query);
   const total = await Publication.count({ where });
@@ -388,7 +383,6 @@ export const create = async (req, res) => {
   });
 
   const renderWithError = (message, status = 400) => {
-    deleteUploadedFile(req.file);
     return res.status(status).render('publicationForm', {
       title: 'Nueva publicación',
       mode: 'create',
@@ -415,6 +409,8 @@ export const create = async (req, res) => {
     }
   }
 
+  const storedImageUrl = req.file ? await saveUploadedImage(req.file) : null;
+
   const transaction = await sequelize.transaction();
   try {
     const publication = await Publication.create(
@@ -424,7 +420,7 @@ export const create = async (req, res) => {
         type: value.type,
         title: value.title,
         description: value.description,
-        imageUrl: req.file ? `/uploads/${req.file.filename}` : null,
+        imageUrl: storedImageUrl,
         ingredients: value.type === 'recipe' ? value.ingredients : null,
         instructions: value.type === 'recipe' ? value.instructions : null,
       },
@@ -439,6 +435,9 @@ export const create = async (req, res) => {
     );
   } catch (err) {
     await transaction.rollback();
+    if (storedImageUrl) {
+      await deleteStoredImage(storedImageUrl);
+    }
     throw err;
   }
 };
@@ -498,7 +497,6 @@ export const update = async (req, res) => {
   });
 
   const renderWithError = (message, status = 400) => {
-    deleteUploadedFile(req.file);
     return res.status(status).render('publicationForm', {
       title: 'Editar publicación',
       mode: 'edit',
@@ -525,6 +523,7 @@ export const update = async (req, res) => {
   }
 
   const previousImage = publication.imageUrl;
+  const newImageUrl = req.file ? await saveUploadedImage(req.file) : null;
 
   const transaction = await sequelize.transaction();
 
@@ -535,7 +534,7 @@ export const update = async (req, res) => {
         type: value.type,
         title: value.title,
         description: value.description,
-        imageUrl: req.file ? `/uploads/${req.file.filename}` : previousImage,
+        imageUrl: newImageUrl || previousImage,
         ingredients: value.type === 'recipe' ? value.ingredients : null,
         instructions: value.type === 'recipe' ? value.instructions : null,
       },
@@ -545,11 +544,14 @@ export const update = async (req, res) => {
     await transaction.commit();
   } catch (err) {
     await transaction.rollback();
+    if (newImageUrl) {
+      await deleteStoredImage(newImageUrl);
+    }
     throw err;
   }
 
-  if (req.file && previousImage) {
-    deleteStoredImage(previousImage);
+  if (newImageUrl && previousImage) {
+    await deleteStoredImage(previousImage);
   }
 
   return res.redirect(
@@ -561,8 +563,9 @@ export const remove = async (req, res) => {
   const publication = await findPublication(req.params.id);
   assertOwner(publication, req.currentUser);
 
-  deleteStoredImage(publication.imageUrl);
+  const imageUrl = publication.imageUrl;
   await publication.destroy();
+  await deleteStoredImage(imageUrl);
 
   return res.redirect(
     `/?success=${encodeURIComponent('Publicación eliminada.')}`
