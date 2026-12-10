@@ -19,6 +19,7 @@ import { PublicationTag } from './publicationTag.js';
 import { Favorite } from './favorite.js';
 import { Notification } from './notification.js';
 import { Report } from './report.js';
+import { PasswordResetToken } from './passwordResetToken.js';
 
 export {
   User,
@@ -42,6 +43,7 @@ export {
   Favorite,
   Notification,
   Report,
+  PasswordResetToken,
 };
 
 export function setupAssociations() {
@@ -280,4 +282,11 @@ export function setupAssociations() {
     onDelete: 'CASCADE',
   });
   Report.belongsTo(Comment, { foreignKey: 'commentId', as: 'comment' });
+
+  User.hasMany(PasswordResetToken, {
+    foreignKey: 'userId',
+    as: 'passwordResetTokens',
+    onDelete: 'CASCADE',
+  });
+    PasswordResetToken.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 }

@@ -26,6 +26,7 @@ import {
   pageUrl,
   parsePagination,
 } from '../utils/pagination.js';
+import { buildPublicationSearchWhere } from '../utils/search.js';
 
 export const publicationSummaryInclude = [
   {
@@ -38,7 +39,7 @@ export const publicationSummaryInclude = [
     as: 'category',
     attributes: ['id', 'name', 'slug'],
   },
-    {
+  {
     model: Tag,
     as: 'tags',
     attributes: ['id', 'name', 'slug'],
@@ -158,6 +159,14 @@ const FEED_ORDER = [
   ['id', 'DESC'],
 ];
 
+const combineWhere = (...clauses) => {
+  const valid = clauses.filter(Boolean);
+  if (valid.length <= 1) {
+    return valid[0] || {};
+  }
+  return { [Op.and]: valid };
+};
+
 // Trae una página de publicaciones. Primero se pagina solo por id (consulta
 // barata que usa el índice de created_at) y luego se cargan las relaciones
 // únicamente de esas filas, para que limit/offset no se rompan con los joins.
@@ -202,18 +211,43 @@ const fetchPublicationPage = async ({ req, where }) => {
 };
 
 export const listFeed = async (req, res) => {
-  const [result, categories] = await Promise.all([
-    fetchPublicationPage({ req, where: { isHidden: false } }),
+  const { query: searchQuery, condition: searchCondition } =
+    buildPublicationSearchWhere(req.query.q);
+
+  const categorySlug =
+    typeof req.query.category === 'string' ? req.query.category.trim() : '';
+
+  const [categories, selectedCategory] = await Promise.all([
     loadCategories(),
+    categorySlug
+      ? Category.findOne({ where: { slug: categorySlug } })
+      : Promise.resolve(null),
   ]);
+
+  if (categorySlug && !selectedCategory) {
+    throw httpError(404, 'Categoría no encontrada.');
+  }
+
+  const result = await fetchPublicationPage({
+    req,
+    where: combineWhere(
+      {
+        isHidden: false,
+        ...(selectedCategory ? { categoryId: selectedCategory.id } : {}),
+      },
+      searchCondition
+    ),
+  });
 
   if (result.redirectTo) {
     return res.redirect(result.redirectTo);
   }
 
   return res.render('feed', {
-    title: 'Inicio',
+    title: searchQuery ? `Búsqueda: ${searchQuery}` : 'Inicio',
     categories,
+    selectedCategory,
+    searchQuery,
     ...result,
   });
 };
@@ -225,9 +259,15 @@ export const listByCategory = async (req, res) => {
     throw httpError(404, 'Categoría no encontrada.');
   }
 
+  const { query: searchQuery, condition: searchCondition } =
+    buildPublicationSearchWhere(req.query.q);
+
   const result = await fetchPublicationPage({
     req,
-    where: { categoryId: category.id, isHidden: false },
+    where: combineWhere(
+      { categoryId: category.id, isHidden: false },
+      searchCondition
+    ),
   });
 
   if (result.redirectTo) {
@@ -237,6 +277,7 @@ export const listByCategory = async (req, res) => {
   return res.render('categoryFeed', {
     title: category.name,
     category,
+    searchQuery,
     ...result,
   });
 };
@@ -257,17 +298,23 @@ export const listByTag = async (req, res) => {
     throw httpError(404, 'Categoría no encontrada.');
   }
 
+  const { query: searchQuery, condition: searchCondition } =
+    buildPublicationSearchWhere(req.query.q);
+
   const result = await fetchPublicationPage({
     req,
-    where: {
-      isHidden: false,
-      ...(category ? { categoryId: category.id } : {}),
-      id: {
-        [Op.in]: sequelize.literal(
-          `(SELECT publication_id FROM publication_tags WHERE tag_id = ${Number(tag.id)})`
-        ),
+    where: combineWhere(
+      {
+        isHidden: false,
+        ...(category ? { categoryId: category.id } : {}),
+        id: {
+          [Op.in]: sequelize.literal(
+            `(SELECT publication_id FROM publication_tags WHERE tag_id = ${Number(tag.id)})`
+          ),
+        },
       },
-    },
+      searchCondition
+    ),
   });
 
   if (result.redirectTo) {
@@ -277,6 +324,7 @@ export const listByTag = async (req, res) => {
   return res.render('tagFeed', {
     title: `#${tag.name}`,
     tag,
+    searchQuery,
     ...result,
   });
 };
@@ -316,8 +364,7 @@ export const listFavorites = async (req, res) => {
 };
 
 export const showCreate = async (req, res) => {
- 
-    const [categories, tags] = await Promise.all([
+  const [categories, tags] = await Promise.all([
     loadCategories(),
     loadTags(),
   ]);
@@ -332,7 +379,7 @@ export const showCreate = async (req, res) => {
 };
 
 export const create = async (req, res) => {
-    const [categories, tags] = await Promise.all([
+  const [categories, tags] = await Promise.all([
     loadCategories(),
     loadTags(),
   ]);
@@ -360,40 +407,40 @@ export const create = async (req, res) => {
     return renderWithError('La categoría seleccionada no es válida.');
   }
 
-const tagIds = value.tagIds;
-if (tagIds.length > 0) {
-  const foundTags = await Tag.count({ where: { id: tagIds } });
-  if (foundTags !== tagIds.length) {
-    return renderWithError('Alguna de las etiquetas seleccionadas no es válida.');
+  const tagIds = value.tagIds;
+  if (tagIds.length > 0) {
+    const foundTags = await Tag.count({ where: { id: tagIds } });
+    if (foundTags !== tagIds.length) {
+      return renderWithError('Alguna de las etiquetas seleccionadas no es válida.');
+    }
   }
-}
 
-const transaction = await sequelize.transaction();
-try {
-  const publication = await Publication.create(
-    {
-      userId: req.currentUser.id,
-      categoryId: value.categoryId,
-      type: value.type,
-      title: value.title,
-      description: value.description,
-      imageUrl: req.file ? `/uploads/${req.file.filename}` : null,
-      ingredients: value.type === 'recipe' ? value.ingredients : null,
-      instructions: value.type === 'recipe' ? value.instructions : null,
-    },
-    { transaction }
-  );
+  const transaction = await sequelize.transaction();
+  try {
+    const publication = await Publication.create(
+      {
+        userId: req.currentUser.id,
+        categoryId: value.categoryId,
+        type: value.type,
+        title: value.title,
+        description: value.description,
+        imageUrl: req.file ? `/uploads/${req.file.filename}` : null,
+        ingredients: value.type === 'recipe' ? value.ingredients : null,
+        instructions: value.type === 'recipe' ? value.instructions : null,
+      },
+      { transaction }
+    );
 
-  await publication.setTags(tagIds, { transaction });
-  await transaction.commit();
+    await publication.setTags(tagIds, { transaction });
+    await transaction.commit();
 
-  return res.redirect(
-    `/publications/${publication.id}?success=${encodeURIComponent('Publicación creada.')}`
-  );
-} catch (err) {
-  await transaction.rollback();
-  throw err;
-}
+    return res.redirect(
+      `/publications/${publication.id}?success=${encodeURIComponent('Publicación creada.')}`
+    );
+  } catch (err) {
+    await transaction.rollback();
+    throw err;
+  }
 };
 
 export const showDetail = async (req, res) => {
@@ -420,9 +467,9 @@ export const showEdit = async (req, res) => {
   const publication = await findPublication(req.params.id);
   assertOwner(publication, req.currentUser);
 
-   const [categories, tags, currentTags] = await Promise.all([
-     loadCategories(),
-     loadTags(),
+  const [categories, tags, currentTags] = await Promise.all([
+    loadCategories(),
+    loadTags(),
     publication.getTags({ attributes: ['id'] }),
   ]);
 
@@ -432,8 +479,8 @@ export const showEdit = async (req, res) => {
     categories,
     tags,
     values: {
-    ...publication.get({ plain: true }),
-    tagIds: currentTags.map((tag) => tag.id),
+      ...publication.get({ plain: true }),
+      tagIds: currentTags.map((tag) => tag.id),
     },
   });
 };
@@ -442,7 +489,7 @@ export const update = async (req, res) => {
   const publication = await findPublication(req.params.id);
   assertOwner(publication, req.currentUser);
 
-    const [categories, tags] = await Promise.all([
+  const [categories, tags] = await Promise.all([
     loadCategories(),
     loadTags(),
   ]);
@@ -471,10 +518,10 @@ export const update = async (req, res) => {
   }
   const tagIds = value.tagIds;
   if (tagIds.length > 0) {
-  const foundTags = await Tag.count({ where: { id: tagIds } });
-  if (foundTags !== tagIds.length) {
-    return renderWithError('Alguna de las etiquetas seleccionadas no es válida.');
-  }
+    const foundTags = await Tag.count({ where: { id: tagIds } });
+    if (foundTags !== tagIds.length) {
+      return renderWithError('Alguna de las etiquetas seleccionadas no es válida.');
+    }
   }
 
   const previousImage = publication.imageUrl;
@@ -492,7 +539,7 @@ export const update = async (req, res) => {
         ingredients: value.type === 'recipe' ? value.ingredients : null,
         instructions: value.type === 'recipe' ? value.instructions : null,
       },
-      { transaction },
+      { transaction }
     );
     await publication.setTags(tagIds, { transaction });
     await transaction.commit();

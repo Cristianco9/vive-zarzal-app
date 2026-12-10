@@ -25,11 +25,15 @@
           <a href="/favorites" class="<%= path === '/favorites' ? 'active' : '' %>">Favoritos</a>
           <a href="/profile/addresses" class="<%= path.startsWith('/profile/addresses') ? 'active' : '' %>">Direcciones</a>
         <% } %>
-        <% const canAdmin = can('categories:manage') || can('tags:manage') || can('reports:manage') || can('documents:verify') || can('roles:manage'); %>
+        <% const isAdmin = Boolean(currentUser && currentUser.roles && currentUser.roles.some((role) => role.slug === 'admin')); %>
+        <% const canAdmin = can('categories:manage') || can('tags:manage') || can('reports:manage') || can('documents:verify') || can('roles:manage') || isAdmin; %>
         <% if (canAdmin) { %>
           <details class="nav-dropdown">
             <summary class="nav-dropdown-toggle <%= path.startsWith('/admin') ? 'active' : '' %>">Administración ▾</summary>
             <div class="nav-dropdown-menu">
+              <% if (isAdmin) { %>
+                <a href="/admin/metrics" class="<%= path.startsWith('/admin/metrics') ? 'active' : '' %>">Métricas</a>
+              <% } %>
               <% if (can('categories:manage')) { %>
                 <a href="/admin/categories" class="<%= path.startsWith('/admin/categories') ? 'active' : '' %>">Categorías</a>
               <% } %>
