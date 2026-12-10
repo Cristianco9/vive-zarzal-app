@@ -1,4 +1,5 @@
 import { Role, User, UserRole } from '../db/models/index.js';
+import { AUDIT_ACTIONS, logAudit } from '../utils/audit.js';
 import { httpError } from '../utils/httpError.js';
 
 const ADMIN_SLUG = 'admin';
@@ -77,6 +78,15 @@ export const assignRole = async (req, res) => {
     );
   }
 
+  await logAudit({
+    actor: req.currentUser,
+    action: AUDIT_ACTIONS.ROLE_ASSIGNED,
+    targetType: 'user_role',
+    targetId: user.id,
+    targetLabel: `@${user.username} (${role.name})`,
+    details: `Rol "${role.name}" (${role.slug}) asignado a ${user.firstName} ${user.lastName} (@${user.username}).`,
+  });
+
   return backToList(
     res,
     'success',
@@ -133,6 +143,15 @@ export const removeRole = async (req, res) => {
   }
 
   await UserRole.destroy({ where: { userId: user.id, roleId: role.id } });
+
+  await logAudit({
+    actor: req.currentUser,
+    action: AUDIT_ACTIONS.ROLE_REMOVED,
+    targetType: 'user_role',
+    targetId: user.id,
+    targetLabel: `@${user.username} (${role.name})`,
+    details: `Rol "${role.name}" (${role.slug}) retirado a ${user.firstName} ${user.lastName} (@${user.username}).`,
+  });
 
   return backToList(
     res,

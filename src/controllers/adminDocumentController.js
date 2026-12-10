@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DocumentType, User, UserDocument } from '../db/models/index.js';
 import { SUPPORTS_DIR } from '../middlewares/uploadSupport.js';
+import { AUDIT_ACTIONS, logAudit } from '../utils/audit.js';
 import { formatDateOnly } from '../utils/documents.js';
 import { httpError } from '../utils/httpError.js';
 
@@ -23,7 +24,20 @@ const findDocument = async (id) => {
     throw httpError(404, 'Documento no encontrado.');
   }
 
-  const document = await UserDocument.findByPk(id);
+  const document = await UserDocument.findByPk(id, {
+    include: [
+      {
+        model: User,
+        as: 'user',
+        attributes: ['id', 'firstName', 'lastName', 'username'],
+      },
+      {
+        model: DocumentType,
+        as: 'documentType',
+        attributes: ['id', 'name', 'code'],
+      },
+    ],
+  });
 
   if (!document) {
     throw httpError(404, 'Documento no encontrado.');
@@ -101,6 +115,22 @@ export const verifyDocument = async (req, res) => {
 
   await document.update({ isVerified: true, verifiedAt: new Date() });
 
+  const ownerLabel = document.user
+    ? `@${document.user.username}`
+    : `usuario #${document.userId}`;
+  const typeLabel = document.documentType
+    ? document.documentType.name
+    : 'Documento';
+
+  await logAudit({
+    actor: req.currentUser,
+    action: AUDIT_ACTIONS.DOCUMENT_VERIFIED,
+    targetType: 'user_document',
+    targetId: document.id,
+    targetLabel: `${typeLabel} #${document.id} (${ownerLabel})`,
+    details: `Verificado soporte de ${typeLabel} (#${document.id}) perteneciente a ${ownerLabel}.`,
+  });
+
   return backToList(res, status, 'success', 'Documento verificado.');
 };
 
@@ -113,6 +143,22 @@ export const revokeDocument = async (req, res) => {
   }
 
   await document.update({ isVerified: false, verifiedAt: null });
+
+  const ownerLabel = document.user
+    ? `@${document.user.username}`
+    : `usuario #${document.userId}`;
+  const typeLabel = document.documentType
+    ? document.documentType.name
+    : 'Documento';
+
+  await logAudit({
+    actor: req.currentUser,
+    action: AUDIT_ACTIONS.DOCUMENT_REVOKED,
+    targetType: 'user_document',
+    targetId: document.id,
+    targetLabel: `${typeLabel} #${document.id} (${ownerLabel})`,
+    details: `Revocada verificación de ${typeLabel} (#${document.id}) perteneciente a ${ownerLabel}.`,
+  });
 
   return backToList(res, status, 'success', 'Verificación revocada.');
 };

@@ -1,0 +1,310 @@
+<%- include('../partials/header') %>
+
+<%
+  const formatDatePart = (value) =>
+    new Date(value).toLocaleDateString('es-CO', {
+      timeZone: 'America/Bogota',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
+  const formatTimePart = (value) =>
+    new Date(value).toLocaleTimeString('es-CO', {
+      timeZone: 'America/Bogota',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+  const BADGE_TONE = {
+    'role.assigned': 'is-positive',
+    'document.verified': 'is-positive',
+    'report.approved': 'is-positive',
+    'role.removed': 'is-warning',
+    'document.revoked': 'is-warning',
+    'report.dismissed': 'is-neutral',
+  };
+%>
+
+<style>
+  .audit-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .audit-header h2 {
+    margin: 0;
+  }
+  .audit-subtitle {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+  .audit-count-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .audit-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .audit-filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .audit-filter-label {
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .audit-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: var(--bg, #fbf7f2);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b5e54' d='M2.2 4.3 6 8.1l3.8-3.8-.9-.9L6 6.3 3.1 3.4z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.45rem 2.1rem 0.45rem 0.75rem;
+    font: inherit;
+    font-size: 0.9rem;
+    color: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .audit-select:hover,
+  .audit-select:focus {
+    border-color: var(--primary);
+    outline: none;
+  }
+  .audit-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+  }
+  .audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.93rem;
+  }
+  .audit-table thead th {
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .audit-table tbody td {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border);
+  }
+  .audit-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .audit-table tbody tr {
+    transition: background-color 0.12s ease;
+  }
+  .audit-table tbody tr:hover {
+    background: var(--surface-soft);
+  }
+  .audit-time {
+    white-space: nowrap;
+    line-height: 1.35;
+  }
+  .audit-time-date {
+    display: block;
+    font-weight: 500;
+    color: inherit;
+  }
+  .audit-time-hour {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .audit-actor-name {
+    display: block;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .audit-actor-handle {
+    display: block;
+    font-size: 0.83rem;
+    color: var(--muted);
+  }
+  .audit-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .audit-badge.is-positive {
+    background: rgba(46, 125, 79, 0.1);
+    color: #23633e;
+    border-color: rgba(46, 125, 79, 0.22);
+  }
+  .audit-badge.is-warning {
+    background: rgba(184, 74, 39, 0.1);
+    color: #9a391b;
+    border-color: rgba(184, 74, 39, 0.24);
+  }
+  .audit-badge.is-neutral {
+    background: var(--surface-soft);
+    color: var(--muted);
+    border-color: var(--border);
+  }
+  .audit-target {
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .audit-detail {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.4;
+    max-width: 34ch;
+  }
+  .audit-empty {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem 1.25rem;
+    text-align: center;
+    color: var(--muted);
+  }
+  .audit-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.25rem;
+    gap: 0.75rem;
+  }
+</style>
+
+<main class="container section">
+  <div class="audit-header">
+    <div>
+      <h2>Auditoría de acciones administrativas</h2>
+      <p class="audit-subtitle">Historial cronológico de cambios de roles, verificaciones y moderación.</p>
+    </div>
+    <span class="audit-count-pill">
+      <%= totalCount %> <%= totalCount === 1 ? 'registro' : 'registros' %>
+    </span>
+  </div>
+
+  <form action="/admin/audit" method="get" class="audit-toolbar">
+    <div class="audit-filter-group">
+      <label for="audit-action-filter" class="audit-filter-label">Tipo de acción</label>
+      <select id="audit-action-filter" name="action" class="audit-select" onchange="this.form.submit()">
+        <option value="">Todas las acciones</option>
+        <% Object.entries(actionLabels).forEach(([code, label]) => { %>
+          <option value="<%= code %>" <%= selectedAction === code ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+      <button type="submit" class="btn btn-small btn-outline">Filtrar</button>
+      <% if (selectedAction) { %>
+        <a href="/admin/audit" class="btn btn-small btn-ghost">Limpiar</a>
+      <% } %>
+    </div>
+  </form>
+
+  <% if (logs.length === 0) { %>
+    <div class="audit-empty">
+      No hay registros de auditoría para mostrar con este filtro.
+    </div>
+  <% } else { %>
+    <div class="audit-table-wrap">
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th>Fecha y hora</th>
+            <th>Responsable</th>
+            <th>Acción</th>
+            <th>Recurso afectado</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% logs.forEach((entry) => { %>
+            <tr>
+              <td>
+                <time class="audit-time" datetime="<%= new Date(entry.createdAt).toISOString() %>">
+                  <span class="audit-time-date"><%= formatDatePart(entry.createdAt) %></span>
+                  <span class="audit-time-hour"><%= formatTimePart(entry.createdAt) %></span>
+                </time>
+              </td>
+              <td>
+                <% if (entry.actor) { %>
+                  <span class="audit-actor-name"><%= entry.actor.firstName %> <%= entry.actor.lastName %></span>
+                  <span class="audit-actor-handle">@<%= entry.actorUsername %></span>
+                <% } else { %>
+                  <span class="audit-actor-name">@<%= entry.actorUsername %></span>
+                <% } %>
+              </td>
+              <td>
+                <span class="audit-badge <%= BADGE_TONE[entry.action] || 'is-neutral' %>">
+                  <%= actionLabels[entry.action] || entry.action %>
+                </span>
+              </td>
+              <td class="audit-target"><%= entry.targetLabel %></td>
+              <td class="audit-detail"><%= entry.details || '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (pagination.totalPages > 1) { %>
+      <nav class="audit-pagination" aria-label="Paginación de auditoría">
+        <span class="muted">Página <%= pagination.currentPage %> de <%= pagination.totalPages %></span>
+        <div>
+          <% if (pagination.hasPrev) { %>
+            <a
+              class="btn btn-small btn-outline"
+              href="/admin/audit?page=<%= pagination.prevPage %><%= selectedAction ? `&action=${encodeURIComponent(selectedAction)}` : '' %>"
+            >Anterior</a>
+          <% } %>
+          <% if (pagination.hasNext) { %>
+            <a
+              class="btn btn-small btn-outline"
+              href="/admin/audit?page=<%= pagination.nextPage %><%= selectedAction ? `&action=${encodeURIComponent(selectedAction)}` : '' %>"
+            >Siguiente</a>
+          <% } %>
+        </div>
+      </nav>
+    <% } %>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

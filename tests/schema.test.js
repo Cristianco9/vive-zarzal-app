@@ -2,6 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sequelize } from '../src/libraries/DBConnection.js';
 import {
+  AuditLog,
   City,
   Country,
   Department,
@@ -39,6 +40,7 @@ const expectedTables = [
   'favorites',
   'notifications',
   'reports',
+  'audit_logs',
 ];
 
 before(async () => {
@@ -107,4 +109,5 @@ test('las asociaciones nuevas están registradas', () => {
   assert.ok(Report.associations.reporter);
   assert.ok(Report.associations.publication);
   assert.ok(Report.associations.comment);
+  assert.ok(AuditLog.associations.actor);
 });
