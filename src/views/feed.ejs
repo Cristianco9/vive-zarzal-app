@@ -42,28 +42,26 @@
 
   <section class="container section">
     <form class="search-form" action="/" method="GET" role="search">
-      <div class="form-row">
-        <input
-          type="search"
-          name="q"
-          value="<%= searchQuery %>"
-          placeholder="Buscar platos, recetas o ingredientes..."
-          aria-label="Buscar publicaciones"
-        />
-        <% if (selectedCategory) { %>
-          <input type="hidden" name="category" value="<%= selectedCategory.slug %>" />
-        <% } %>
-        <button class="btn btn-primary" type="submit">Buscar</button>
-        <% if (searchQuery || selectedCategory) { %>
-          <a class="btn btn-outline" href="/">Limpiar</a>
-        <% } %>
-      </div>
+      <input
+        type="search"
+        name="q"
+        value="<%= (locals.searchQuery || "") %>"
+        placeholder="Buscar platos, recetas o ingredientes..."
+        aria-label="Buscar publicaciones"
+      />
+      <% if (locals.selectedCategory) { %>
+        <input type="hidden" name="category" value="<%= locals.selectedCategory.slug %>" />
+      <% } %>
+      <button class="btn btn-primary" type="submit">Buscar</button>
+      <% if ((locals.searchQuery || "") || locals.selectedCategory) { %>
+        <a class="btn btn-outline" href="/">Limpiar</a>
+      <% } %>
     </form>
 
     <div class="section-heading">
       <h2>
-        <% if (searchQuery) { %>
-          Resultados para "<%= searchQuery %>"
+        <% if ((locals.searchQuery || "")) { %>
+          Resultados para "<%= (locals.searchQuery || "") %>"
         <% } else { %>
           Publicaciones recientes
         <% } %>
@@ -73,8 +71,8 @@
 
     <% if (!publications.length) { %>
       <div class="empty-state">
-        <% if (searchQuery) { %>
-          <p>No encontramos publicaciones que coincidan con "<%= searchQuery %>".</p>
+        <% if ((locals.searchQuery || "")) { %>
+          <p>No encontramos publicaciones que coincidan con "<%= (locals.searchQuery || "") %>".</p>
           <a class="btn btn-outline" href="/">Ver todas las publicaciones</a>
         <% } else { %>
           <p>Todavía no hay publicaciones.</p>

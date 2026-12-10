@@ -16,25 +16,23 @@
   </div>
 
   <form class="search-form" action="/tags/<%= tag.slug %>" method="GET" role="search">
-    <div class="form-row">
-      <input
-        type="search"
-        name="q"
-        value="<%= searchQuery %>"
-        placeholder="Buscar en #<%= tag.name %>..."
-        aria-label="Buscar publicaciones con etiqueta <%= tag.name %>"
-      />
-      <button class="btn btn-primary" type="submit">Buscar</button>
-      <% if (searchQuery) { %>
-        <a class="btn btn-outline" href="/tags/<%= tag.slug %>">Limpiar</a>
-      <% } %>
-    </div>
+    <input
+      type="search"
+      name="q"
+      value="<%= (locals.searchQuery || "") %>"
+      placeholder="Buscar en #<%= tag.name %>..."
+      aria-label="Buscar publicaciones con etiqueta <%= tag.name %>"
+    />
+    <button class="btn btn-primary" type="submit">Buscar</button>
+    <% if ((locals.searchQuery || "")) { %>
+      <a class="btn btn-outline" href="/tags/<%= tag.slug %>">Limpiar</a>
+    <% } %>
   </form>
 
   <% if (!publications.length) { %>
     <div class="empty-state">
-      <% if (searchQuery) { %>
-        <p>No encontramos publicaciones con #<%= tag.name %> para "<%= searchQuery %>".</p>
+      <% if ((locals.searchQuery || "")) { %>
+        <p>No encontramos publicaciones con #<%= tag.name %> para "<%= (locals.searchQuery || "") %>".</p>
         <a class="btn btn-outline" href="/tags/<%= tag.slug %>">Limpiar búsqueda</a>
       <% } else { %>
         <p>No hay publicaciones con esta etiqueta todavía.</p>

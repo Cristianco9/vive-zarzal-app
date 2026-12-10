@@ -18,25 +18,23 @@
   </div>
 
   <form class="search-form" action="/categories/<%= category.slug %>" method="GET" role="search">
-    <div class="form-row">
-      <input
-        type="search"
-        name="q"
-        value="<%= searchQuery %>"
-        placeholder="Buscar en <%= category.name %>..."
-        aria-label="Buscar publicaciones en <%= category.name %>"
-      />
-      <button class="btn btn-primary" type="submit">Buscar</button>
-      <% if (searchQuery) { %>
-        <a class="btn btn-outline" href="/categories/<%= category.slug %>">Limpiar</a>
-      <% } %>
-    </div>
+    <input
+      type="search"
+      name="q"
+      value="<%= (locals.searchQuery || "") %>"
+      placeholder="Buscar en <%= category.name %>..."
+      aria-label="Buscar publicaciones en <%= category.name %>"
+    />
+    <button class="btn btn-primary" type="submit">Buscar</button>
+    <% if ((locals.searchQuery || "")) { %>
+      <a class="btn btn-outline" href="/categories/<%= category.slug %>">Limpiar</a>
+    <% } %>
   </form>
 
   <% if (!publications.length) { %>
     <div class="empty-state">
-      <% if (searchQuery) { %>
-        <p>No encontramos publicaciones en <%= category.name %> para "<%= searchQuery %>".</p>
+      <% if ((locals.searchQuery || "")) { %>
+        <p>No encontramos publicaciones en <%= category.name %> para "<%= (locals.searchQuery || "") %>".</p>
         <a class="btn btn-outline" href="/categories/<%= category.slug %>">Limpiar búsqueda</a>
       <% } else { %>
         <p>No hay publicaciones en esta categoría todavía.</p>
