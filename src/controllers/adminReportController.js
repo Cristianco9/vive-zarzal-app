@@ -1,6 +1,7 @@
 import { sequelize } from '../libraries/DBConnection.js';
 import { Comment, Publication, Report, User } from '../db/models/index.js';
 import { REPORT_REASON_LABELS } from '../schemas/index.js';
+import { AUDIT_ACTIONS, logAudit } from '../utils/audit.js';
 import { httpError } from '../utils/httpError.js';
 
 const VALID_STATUSES = ['pending', 'approved', 'dismissed'];
@@ -144,6 +145,22 @@ export const approveReport = async (req, res) => {
         { where: { id: report.commentId }, transaction }
       );
     }
+
+    const targetKind = report.publicationId
+      ? `publicación #${report.publicationId}`
+      : `comentario #${report.commentId}`;
+
+    await logAudit(
+      {
+        actor: req.currentUser,
+        action: AUDIT_ACTIONS.REPORT_APPROVED,
+        targetType: 'report',
+        targetId: report.id,
+        targetLabel: `Reporte #${report.id} (${targetKind})`,
+        details: `Reporte #${report.id} aprobado (motivo: ${report.reason}); contenido ocultado (${targetKind}).`,
+      },
+      { transaction },
+    );
   });
 
   return res.redirect(
@@ -164,6 +181,19 @@ export const dismissReport = async (req, res) => {
     status: 'dismissed',
     reviewedBy: req.currentUser.id,
     reviewedAt: new Date(),
+  });
+
+  const targetKind = report.publicationId
+    ? `publicación #${report.publicationId}`
+    : `comentario #${report.commentId}`;
+
+  await logAudit({
+    actor: req.currentUser,
+    action: AUDIT_ACTIONS.REPORT_DISMISSED,
+    targetType: 'report',
+    targetId: report.id,
+    targetLabel: `Reporte #${report.id} (${targetKind})`,
+    details: `Reporte #${report.id} descartado (motivo: ${report.reason}) sobre ${targetKind}.`,
   });
 
   return res.redirect(

@@ -33,6 +33,7 @@
             <div class="nav-dropdown-menu">
               <% if (isAdmin) { %>
                 <a href="/admin/metrics" class="<%= path.startsWith('/admin/metrics') ? 'active' : '' %>">Métricas</a>
+                <a href="/admin/audit" class="<%= path.startsWith('/admin/audit') ? 'active' : '' %>">Auditoría</a>
               <% } %>
               <% if (can('categories:manage')) { %>
                 <a href="/admin/categories" class="<%= path.startsWith('/admin/categories') ? 'active' : '' %>">Categorías</a>
