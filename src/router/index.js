@@ -10,6 +10,7 @@ import { adminUsersRouter } from './adminUsersRouter.js';
 import { adminReportsRouter } from './adminReportsRouter.js';
 import { adminDocumentsRouter } from './adminDocumentsRouter.js';
 import { addressRouter } from './addressRouter.js';
+import { adminMetricsRouter } from './adminMetricsRouter.js';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use(adminUsersRouter);
 router.use(adminReportsRouter);
 router.use(adminDocumentsRouter);
 router.use(addressRouter);
+router.use(adminMetricsRouter);
 
 export default router;

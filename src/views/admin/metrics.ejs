@@ -1,0 +1,162 @@
+<%- include('../partials/header') %>
+
+<%
+  const ACTIVITY_TEXT = {
+    publication: (e) => `publicó “${e.detail}”`,
+    comment: (e) => `comentó en “${e.detail}”`,
+    user: () => 'se registró',
+    report: (e) => `reportó contenido (${e.detail})`,
+  };
+  const ACTIVITY_LINK = {
+    publication: (e) => `/publications/${e.refId}`,
+    comment: (e) => `/publications/${e.refId}`,
+    report: (e) => `/admin/reports/${e.refId}`,
+  };
+  const formatDate = (value) =>
+    new Date(value).toLocaleString('es-CO', {
+      timeZone: 'America/Bogota',
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  const formatWeek = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('es-CO', {
+      timeZone: 'UTC',
+      day: '2-digit',
+      month: 'short',
+    });
+  };
+  const maxCategory = Math.max(1, ...metrics.byCategory.map((c) => c.total));
+  const maxWeek = Math.max(1, ...metrics.byWeek.map((w) => w.total));
+%>
+
+<style>
+  .metric-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+  }
+  .metric-card .metric-label { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  .metric-card .metric-value { font-size: 2rem; font-weight: 700; margin: 0.2rem 0 0; }
+  .metric-card .metric-note { color: var(--muted); font-size: 0.85rem; margin: 0.2rem 0 0; }
+  .metric-card.is-alert { border-color: var(--primary); background: var(--primary-soft); }
+  .metric-panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.5rem;
+  }
+  .metric-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+  .metric-panel h3 { margin-top: 0; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 8rem 1fr 2.5rem;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.45rem 0;
+    font-size: 0.92rem;
+  }
+  .bar-row .bar-track { background: var(--surface-soft); border-radius: 999px; height: 0.7rem; overflow: hidden; }
+  .bar-row .bar-fill { background: var(--primary); height: 100%; border-radius: 999px; }
+  .bar-row .bar-total { text-align: right; font-weight: 600; }
+  .activity-list { list-style: none; margin: 0; padding: 0; }
+  .activity-list li { padding: 0.6rem 0; border-bottom: 1px solid var(--border); font-size: 0.93rem; }
+  .activity-list li:last-child { border-bottom: 0; }
+  .activity-list time { display: block; color: var(--muted); font-size: 0.8rem; }
+</style>
+
+<main class="container section">
+  <div class="section-heading">
+    <h2>Panel de métricas</h2>
+  </div>
+
+  <div class="metric-cards">
+    <div class="metric-card">
+      <p class="metric-label">Usuarios registrados</p>
+      <p class="metric-value"><%= metrics.totals.users.total %></p>
+      <p class="metric-note">+<%= metrics.totals.users.lastWeek %> en los últimos 7 días</p>
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Publicaciones</p>
+      <p class="metric-value"><%= metrics.totals.publications.total %></p>
+      <p class="metric-note">+<%= metrics.totals.publications.lastWeek %> en los últimos 7 días</p>
+    </div>
+    <div class="metric-card <%= metrics.totals.reports.pending ? 'is-alert' : '' %>">
+      <p class="metric-label">Reportes pendientes</p>
+      <p class="metric-value"><%= metrics.totals.reports.pending %></p>
+      <p class="metric-note">
+        <a href="/admin/reports">Ver cola de reportes</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="metric-panels">
+    <section class="metric-panel">
+      <h3>Publicaciones por categoría</h3>
+      <% if (!metrics.byCategory.length) { %>
+        <p class="muted">Todavía no hay categorías.</p>
+      <% } else { %>
+        <% metrics.byCategory.forEach((category) => { %>
+          <div class="bar-row">
+            <span><%= category.name %></span>
+            <span class="bar-track">
+              <span class="bar-fill" style="display:block;width: <%= Math.round((category.total / maxCategory) * 100) %>%"></span>
+            </span>
+            <span class="bar-total"><%= category.total %></span>
+          </div>
+        <% }) %>
+      <% } %>
+    </section>
+
+    <section class="metric-panel">
+      <h3>Publicaciones por semana</h3>
+      <p class="muted">Últimas <%= metrics.byWeek.length %> semanas (desde el lunes indicado)</p>
+      <% metrics.byWeek.forEach((week) => { %>
+        <div class="bar-row">
+          <span><%= formatWeek(week.weekStart) %></span>
+          <span class="bar-track">
+            <span class="bar-fill" style="display:block;width: <%= Math.round((week.total / maxWeek) * 100) %>%"></span>
+          </span>
+          <span class="bar-total"><%= week.total %></span>
+        </div>
+      <% }) %>
+    </section>
+
+    <section class="metric-panel">
+      <h3>Actividad reciente</h3>
+      <% if (!metrics.activity.length) { %>
+        <p class="muted">Todavía no hay actividad.</p>
+      <% } else { %>
+        <ul class="activity-list">
+          <% metrics.activity.forEach((event) => { %>
+            <li>
+              <strong>@<%= event.actor %></strong>
+              <% const link = ACTIVITY_LINK[event.kind]; %>
+              <% if (link) { %>
+                <a href="<%= link(event) %>"><%= ACTIVITY_TEXT[event.kind](event) %></a>
+              <% } else { %>
+                <%= ACTIVITY_TEXT[event.kind](event) %>
+              <% } %>
+              <time datetime="<%= new Date(event.at).toISOString() %>"><%= formatDate(event.at) %></time>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
