@@ -27,8 +27,8 @@ El proyecto queda preparado como punto de entrada para un equipo de desarrollo q
 
 ## Estado del proyecto
 
-* Foro funcional con registro, inicio de sesión, publicaciones, interacciones, comentarios y perfiles.
-* Base de datos con **21 tablas de dominio** (más `SequelizeMeta`), migraciones y seeders reproducibles.
+* Foro funcional con registro, inicio de sesión, recuperación de contraseña, publicaciones, interacciones, comentarios y perfiles.
+* Base de datos con **22 tablas de dominio** (más `SequelizeMeta`), migraciones y seeders reproducibles.
 * Pruebas de integración y de esquema ejecutadas con `node --test`.
 * Rama de trabajo: `refactor/food-community-forum`.
 * El equipo entrante puede continuar desde `src/app.js`, `src/router/index.js` y `src/db/models/index.js`.
@@ -36,6 +36,7 @@ El proyecto queda preparado como punto de entrada para un equipo de desarrollo q
 ## Funcionalidades actuales
 
 * Registro e inicio de sesión con contraseñas cifradas y sesión mediante cookie JWT.
+* Recuperación de contraseña por correo: enlace con token de un solo uso que vence en 1 hora, respuesta idéntica exista o no el correo y envío configurable por variables de entorno.
 * Asignación automática del rol `member` a las cuentas nuevas.
 * Feed con las publicaciones más recientes.
 * Publicaciones de dos tipos:
@@ -60,7 +61,7 @@ El esquema incluye tablas y modelos listos para que el siguiente equipo implemen
 | Área | Tablas | Siguiente paso sugerido |
 | --- | --- | --- |
 | Control de acceso | `roles`, `permissions`, `role_permissions`, `user_roles` | Middleware `requireRole`, panel de administración y asignación de roles. |
-| Identidad | `document_types`, `user_documents` |Verificación de documentos por un administrador (`documents:verify`).|
+| Identidad | `document_types`, `user_documents` | Verificación de documentos por un administrador (`documents:verify`). |
 | Ubicación | `countries`, `departments`, `cities`, `user_addresses` | Selectores de ubicación y direcciones del perfil. |
 | Descubrimiento | `tags`, `publication_tags`, `favorites` | Etiquetas en publicaciones, filtros y lista de favoritos. |
 | Notificaciones | `notifications` | Centro de notificaciones y envío al recibir likes, comentarios o calificaciones. |
@@ -74,6 +75,7 @@ El esquema incluye tablas y modelos listos para que el siguiente equipo implemen
 * **Sequelize 6** como ORM
 * **PostgreSQL** como base de datos
 * **JWT** y **bcryptjs** para autenticación
+* **Nodemailer** para el envío de correos de recuperación de contraseña
 * **Joi** para validación
 * **Multer** para la subida de imágenes y de soportes de documentos
 * **Docker Compose** para levantar PostgreSQL y pgAdmin
@@ -88,21 +90,22 @@ src/
 ├── controllers/              # Autenticación, usuarios, publicaciones e interacciones
 ├── db/
 │   ├── config.cjs            # Configuración de sequelize-cli
-│   ├── migrations/           # 13 migraciones; 21 tablas de dominio
-│   ├── models/               # 21 modelos Sequelize y asociaciones
+│   ├── migrations/           # Migraciones; 22 tablas de dominio
+│   ├── models/               # 22 modelos Sequelize y asociaciones
 │   └── seeders/              # Categorías, roles, permisos, documentos, ubicaciones y etiquetas
 ├── libraries/DBConnection.js # Conexión a PostgreSQL
 ├── middlewares/              # Autenticación, errores y subida de archivos
 ├── public/                   # CSS, JavaScript del formulario e imágenes subidas
 ├── router/                   # Rutas HTTP
 ├── schemas/index.js          # Esquemas de validación con Joi
-├── utils/                    # JWT, bcrypt y errores HTTP
+├── utils/                    # JWT, bcrypt, errores HTTP, correo (mailer.js) y tokens de recuperación (passwordReset.js)
 └── views/                    # Vistas EJS
 storage/
 └── supports/                 # Soportes de documentos (privados, no se versionan)
 tests/
 ├── forum.test.js             # Flujos funcionales del foro
 ├── documentSupports.test.js  # Carga, descarga protegida y borrado de soportes
+├── passwordReset.test.js     # Recuperación de contraseña con correo simulado
 └── schema.test.js            # Tablas, catálogos y asociaciones
 docs/
 ├── DATABASE.md               # Catálogo detallado del esquema
@@ -179,6 +182,14 @@ La plantilla completa está en [`env/.envExample`](env/.envExample).
 | `AUTH_APP_JWT_SECRET_KEY` | Clave para firmar los JWT | Valor de desarrollo |
 | `AUTH_APP_JWT_EXPIRES_IN` | Duración del token | `24h` |
 | `UPLOAD_MAX_SIZE_MB` | Tamaño máximo de imagen | `5` |
+| `MAIL_TRANSPORT` | `json` no envía nada y deja el mensaje en memoria (desarrollo y pruebas); cualquier otro valor usa SMTP | `json` |
+| `MAIL_FROM` | Remitente de los correos | `no-reply@vivezarzal.local` |
+| `SMTP_HOST` | Servidor SMTP (solo si `MAIL_TRANSPORT` no es `json`) | Vacío |
+| `SMTP_PORT` | Puerto SMTP | `587` |
+| `SMTP_SECURE` | `true` para conexión TLS directa | `false` |
+| `SMTP_USER` / `SMTP_PASS` | Credenciales SMTP | Vacío |
+| `APP_URL` | URL base para armar el enlace de restablecimiento | `http://localhost:3377` |
+| `RESET_TOKEN_TTL_MINUTES` | Minutos de vigencia del enlace de recuperación | `60` |
 
 > El archivo `.env` está ignorado por Git. No subas secretos reales al repositorio.
 
@@ -189,6 +200,7 @@ La plantilla completa está en [`env/.envExample`](env/.envExample).
 3. Explora el feed y las categorías, y abre cualquier publicación para ver el detalle.
 4. Da me gusta, califica con estrellas y comenta.
 5. Entra a tu perfil para ver tus publicaciones, tus roles o editar tus datos.
+6. Si olvidas la contraseña, usa **¿Olvidaste tu contraseña?** en el inicio de sesión. Con `MAIL_TRANSPORT=json` no se envía ningún correo; configura las variables `SMTP_*` para enviarlos de verdad.
 
 Las imágenes subidas se guardan en `src/public/uploads/`. Ese contenido no se versiona; solo se conserva el archivo `.gitkeep`.
 
@@ -216,6 +228,10 @@ Las imágenes subidas se guardan en `src/public/uploads/`. Ese contenido no se v
 | `POST` | `/login` | Iniciar sesión | Público |
 | `GET` | `/register` | Formulario de registro | Público |
 | `POST` | `/register` | Crear cuenta | Público |
+| `GET` | `/forgot-password` | Formulario para pedir el enlace de recuperación | Público |
+| `POST` | `/forgot-password` | Enviar el enlace (misma respuesta exista o no el correo) | Público |
+| `GET` | `/reset-password?token=...` | Formulario de nueva contraseña (rechaza tokens inválidos o vencidos) | Público |
+| `POST` | `/reset-password` | Guardar la nueva contraseña e invalidar el token | Público |
 | `POST` | `/logout` | Cerrar sesión | Autenticado |
 | `GET` | `/admin/categories` | Listar categorías | Permiso `categories:manage` |
 | `POST` | `/admin/categories` | Crear categoría | Permiso `categories:manage` |
@@ -240,7 +256,7 @@ Las imágenes subidas se guardan en `src/public/uploads/`. Ese contenido no se v
 
 ## Modelo de datos
 
-El dominio tiene **21 tablas** (además de `SequelizeMeta`):
+El dominio tiene **22 tablas** (además de `SequelizeMeta`):
 
 **Núcleo del foro**
 
@@ -262,6 +278,7 @@ El dominio tiene **21 tablas** (además de `SequelizeMeta`):
 
 * **document_types**: catálogo de tipos de documento.
 * **user_documents**: documentos asociados a un usuario, con estado de verificación.
+* **password_reset_tokens**: tokens de recuperación de contraseña. Guarda solo el hash del token (`token_hash`), su vencimiento (`expires_at`) y cuándo se usó (`used_at`).
 
 **Ubicación**
 
@@ -281,7 +298,7 @@ El dominio tiene **21 tablas** (además de `SequelizeMeta`):
 * **notifications**: notificaciones por usuario, con estado de lectura.
 * **reports**: reportes de publicaciones o comentarios, con estado y revisor.
 
-Las claves foráneas usan `ON DELETE CASCADE` para las interacciones y las publicaciones de un usuario. Las categorías y los catálogos geográficos usan `ON DELETE RESTRICT` donde corresponde para no dejar registros huérfanos. `reports` exige que el reporte apunte a una publicación o a un comentario mediante una restricción `CHECK`.
+Las claves foráneas usan `ON DELETE CASCADE` para las interacciones, las publicaciones y los tokens de recuperación de un usuario. Las categorías y los catálogos geográficos usan `ON DELETE RESTRICT` donde corresponde para no dejar registros huérfanos. `reports` exige que el reporte apunte a una publicación o a un comentario mediante una restricción `CHECK`.
 
 La documentación detallada del esquema está en [`docs/DATABASE.md`](docs/DATABASE.md).
 
@@ -316,8 +333,9 @@ Las pruebas cubren los flujos funcionales y la estructura de la base de datos:
 * Permisos de edición y eliminación de publicaciones y comentarios.
 * Me gusta, calificaciones y comentarios.
 * Perfil público y edición de perfil.
-* Presencia de las 21 tablas, catálogos iniciales y asociaciones nuevas.
+* Presencia de las 22 tablas, catálogos iniciales y asociaciones nuevas.
 * Soportes de documentos: tipo inválido, tamaño excedido, acceso de terceros (403) y borrado del archivo físico.
+* Recuperación de contraseña: respuesta idéntica exista o no el correo, hash del token en base de datos, token válido, reutilizado y vencido, y contraseñas inválidas. Usan un transporte de correo simulado, así que no envían correos reales.
 
 Requisitos:
 
@@ -360,7 +378,7 @@ npm run lint
 * Los roles, permisos, documentos, direcciones, etiquetas, favoritos, notificaciones y reportes existen en base de datos y modelos, pero aún no tienen flujos completos en la interfaz.
 * Falta implementar autorización por rol/permiso en rutas y controladores.
 * No hay paginación, búsqueda ni filtros por etiquetas.
-* No hay recuperación de contraseña, verificación de correo ni panel administrativo.
+* No hay verificación de correo ni panel administrativo completo. La recuperación de contraseña funciona, pero en producción hay que definir `MAIL_TRANSPORT` distinto de `json` y las variables `SMTP_*`; con `json` no se envía ningún correo. Tampoco hay limitación de intentos (rate limiting) en `/forgot-password`.
 * Las imágenes se almacenan en el sistema de archivos local; para producción se recomienda almacenamiento compartido u objeto.
 * Los formularios no incluyen protección CSRF. La cookie de autenticación es `httpOnly` y `sameSite=lax`, y se marca `secure` en producción.
 * `npm audit` reporta vulnerabilidades moderadas en dependencias transitivas de desarrollo. La única alerta de producción restante proviene de `uuid` dentro de Sequelize 6; corregirla requeriría una actualización mayor del ORM.

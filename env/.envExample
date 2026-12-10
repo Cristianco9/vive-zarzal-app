@@ -38,3 +38,19 @@ AUTH_APP_JWT_EXPIRES_IN=24h
 # ==========================================
 
 UPLOAD_MAX_SIZE_MB=5
+
+# ==========================================
+# MAIL
+# ==========================================
+
+# json = no envía nada (desarrollo y pruebas); smtp = envío real
+MAIL_TRANSPORT=json
+MAIL_FROM=no-reply@vivezarzal.local
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASS=
+
+# URL base para armar el enlace de restablecimiento
+APP_URL=http://localhost:3377

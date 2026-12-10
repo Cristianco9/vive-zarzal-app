@@ -16,6 +16,22 @@ export const loginSchema = Joi.object({
   password: Joi.string().required(),
 });
 
+export const forgotPasswordSchema = Joi.object({
+  email: Joi.string().trim().email().max(150).required().messages({
+    'string.empty': 'Escribe tu correo',
+    'string.email': 'Escribe un correo válido',
+    'any.required': 'Escribe tu correo',
+  }),
+});
+
+export const resetPasswordSchema = Joi.object({
+  token: Joi.string().trim().required(),
+  password: Joi.string().min(8).max(72).required(),
+  confirmPassword: Joi.string().valid(Joi.ref('password')).required().messages({
+    'any.only': 'Las contraseñas no coinciden',
+  }),
+});
+
 export const profileSchema = Joi.object({
   firstName: Joi.string().trim().min(2).max(80).required(),
   lastName: Joi.string().trim().min(2).max(80).required(),
