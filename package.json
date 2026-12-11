@@ -22,7 +22,7 @@
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "lint": "eslint src tests",
-    "test": "node --test tests/*.test.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
     "test:setup": "npm run migrations:run && npm run seeds:run",
     "env-var": "cp ./env/.envExample ./.env && echo \"environment variables injected\"",
     "migrations:generate": "sequelize-cli migration:generate --config src/db/config.cjs --migrations-path src/db/migrations --name",
