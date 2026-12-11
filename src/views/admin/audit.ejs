@@ -224,6 +224,7 @@
   </div>
 
   <form action="/admin/audit" method="get" class="audit-toolbar">
+    <%- csrfField() %>
     <div class="audit-filter-group">
       <label for="audit-action-filter" class="audit-filter-label">Tipo de acción</label>
       <select id="audit-action-filter" name="action" class="audit-select" onchange="this.form.submit()">

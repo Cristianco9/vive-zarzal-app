@@ -61,6 +61,7 @@
             class="inline-form"
             onsubmit="return confirm('¿Seguro que quieres eliminar esta publicación?');"
           >
+            <%- csrfField() %>
             <button type="submit" class="btn btn-danger btn-small">Eliminar</button>
           </form>
         </div>
@@ -69,6 +70,7 @@
       <div class="interaction-bar">
         <% if (currentUser) { %>
           <form action="/publications/<%= publication.id %>/like" method="post" class="inline-form">
+            <%- csrfField() %>
             <button type="submit" class="btn <%= publication.likedByCurrentUser ? 'btn-primary' : 'btn-outline' %>">
               ♥ <%= publication.likedByCurrentUser ? 'Te gusta' : 'Me gusta' %>
               <span>(<%= publication.likeCount %>)</span>
@@ -80,6 +82,7 @@
 
         <% if (currentUser) { %>
           <form action="/publications/<%= publication.id %>/favorite" method="post" class="inline-form">
+            <%- csrfField() %>
             <button type="submit" class="btn <%= publication.favoritedByCurrentUser ? 'btn-primary' : 'btn-outline' %>">
               🔖 <%= publication.favoritedByCurrentUser ? 'Guardada' : 'Guardar' %>
             </button>
@@ -101,6 +104,7 @@
 
       <% if (currentUser) { %>
         <form action="/publications/<%= publication.id %>/rating" method="post" class="rating-form">
+          <%- csrfField() %>
           <label for="score">Tu calificación</label>
           <select id="score" name="score" required>
             <% for (let score = 1; score <= 5; score += 1) { %>
@@ -139,6 +143,7 @@
 
     <% if (currentUser) { %>
       <form action="/publications/<%= publication.id %>/comments" method="post" class="comment-form">
+        <%- csrfField() %>
         <textarea
           name="content"
           rows="3"
@@ -168,6 +173,7 @@
 
         <% if (currentUser && currentUser.id === comment.author.id) { %>
           <form action="/comments/<%= comment.id %>/edit" method="post" class="comment-edit-form">
+            <%- csrfField() %>
             <textarea name="content" rows="2" maxlength="1000" required><%= comment.content %></textarea>
             <div class="comment-actions">
               <button type="submit" class="btn btn-small btn-primary">Guardar</button>
@@ -179,6 +185,7 @@
             class="inline-form"
             onsubmit="return confirm('¿Eliminar este comentario?');"
           >
+            <%- csrfField() %>
             <button type="submit" class="btn btn-small btn-danger">Eliminar</button>
           </form>
         <% } else { %>

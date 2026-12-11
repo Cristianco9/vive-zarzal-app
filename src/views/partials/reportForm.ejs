@@ -1,6 +1,7 @@
 <details class="report-box">
   <summary class="btn btn-outline btn-small"><%= label %></summary>
   <form action="<%= action %>" method="post" class="report-form">
+    <%- csrfField() %>
     <label>
       Motivo
       <select name="reason" required>

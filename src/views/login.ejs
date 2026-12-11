@@ -6,6 +6,7 @@
     <p class="muted">Vuelve a tu comunidad de sabores.</p>
 
     <form action="/login" method="post" class="form">
+      <%- csrfField() %>
       <input type="hidden" name="next" value="<%= next || '' %>">
 
       <div class="form-group">

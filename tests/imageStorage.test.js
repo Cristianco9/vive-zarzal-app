@@ -21,6 +21,7 @@ import {
 } from '../src/storage/imageStorage.js';
 import { migrateLocalImagesToS3 } from '../scripts/migrate-images-to-s3.js';
 import { signToken } from '../src/utils/auth.js';
+import './helpers/csrfFetch.js';
 
 const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
