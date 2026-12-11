@@ -63,6 +63,7 @@
           </a>
           <a class="btn btn-ghost btn-small" href="/profile/edit">Editar perfil</a>
           <form action="/logout" method="post" class="inline-form">
+            <%- csrfField() %>
             <button type="submit" class="btn btn-outline btn-small">Salir</button>
           </form>
         <% } else { %>

@@ -6,6 +6,7 @@
   </div>
 
   <form action="/profile/documents/<%= document.id %>/edit" method="post" class="form card-form">
+    <%- csrfField() %>
     <div class="form-group">
       <label for="documentType">Tipo de documento</label>
       <input id="documentType" type="text" value="<%= document.typeName %>" disabled>
@@ -47,11 +48,12 @@
   </form>
   
   <form
-    action="/profile/documents/<%= document.id %>/support"
+    action="<%= csrfUrl('/profile/documents/' + document.id + '/support') %>"
     method="post"
     enctype="multipart/form-data"
     class="form card-form"
   >
+    <%- csrfField() %>
     <div class="form-group">
       <label for="support">Soporte del documento</label>
       <input

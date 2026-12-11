@@ -70,6 +70,7 @@
                   <div class="role-chip">
                     <span><%= role.name %></span>
                     <form action="/admin/users/<%= person.id %>/roles/<%= role.id %>/delete" method="post" class="inline-form">
+                      <%- csrfField() %>
                       <button
                         type="submit"
                         class="role-chip-remove"
@@ -84,6 +85,7 @@
             <td>
               <% if (available.length) { %>
                 <form action="/admin/users/<%= person.id %>/roles" method="post" class="assign-form">
+                  <%- csrfField() %>
                   <select name="roleId" aria-label="Rol para <%= person.firstName %>" required>
                     <% available.forEach((role) => { %>
                       <option value="<%= role.id %>"><%= role.name %></option>

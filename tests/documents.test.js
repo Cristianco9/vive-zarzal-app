@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import app from '../src/app.js';
 import { sequelize } from '../src/libraries/DBConnection.js';
 import { DocumentType, User, UserDocument } from '../src/db/models/index.js';
+import { csrfHeaders } from './helpers/csrf.js';
 
 let server;
 let baseUrl;
@@ -41,9 +42,9 @@ const createClient = () => {
   const request = async (method, path, data) => {
     const headers = new Headers();
 
-    if (cookie) {
-      headers.set('cookie', cookie);
-    }
+    const csrf = csrfHeaders(cookie);
+    headers.set('cookie', csrf.cookie);
+    headers.set('x-csrf-token', csrf['x-csrf-token']);
 
     let body;
 

@@ -8,6 +8,7 @@ import { setupAssociations } from './db/models/index.js';
 import { loadCurrentUser } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import routes from './router/index.js';
+import { csrfProtection } from './middlewares/csrf.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -24,6 +25,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 setupAssociations();
 
 app.use(loadCurrentUser);
+app.use(csrfProtection);
 app.use(routes);
 
 app.use(notFoundHandler);
