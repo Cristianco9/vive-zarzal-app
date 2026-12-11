@@ -9,6 +9,7 @@ import {
   showLogin,
   showRegister,
   showResetPassword,
+  verifyEmail,
 } from '../controllers/authController.js';
 
 export const authRouter = Router();
@@ -21,4 +22,5 @@ authRouter.get('/forgot-password', showForgotPassword);
 authRouter.post('/forgot-password', forgotPassword);
 authRouter.get('/reset-password', showResetPassword);
 authRouter.post('/reset-password', resetPassword);
+authRouter.get('/verify-email', verifyEmail);
 authRouter.post('/logout', logout);

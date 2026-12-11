@@ -12,7 +12,11 @@ import {
   registerSchema,
   resetPasswordSchema,
 } from '../schemas/index.js';
-import { sendVerificationEmail } from '../utils/emailVerification.js';
+import {
+  findValidVerificationToken,
+  markVerificationTokenUsed,
+  sendVerificationEmail,
+} from '../utils/emailVerification.js';
 import { sendMail } from '../utils/mailer.js';
 import {
   createResetToken,
@@ -270,5 +274,20 @@ export const resetPassword = async (req, res) => {
 
   return res.redirect(
     `/login?success=${encodeURIComponent('Contraseña actualizada. Ya puedes iniciar sesión.')}`
+  );
+};
+export const verifyEmail = async (req, res) => {
+  const record = await findValidVerificationToken(req.query.token);
+  const user = record ? await User.findByPk(record.userId) : null;
+
+  if (!user) {
+    return res.status(400).send('El enlace no es válido o ya venció.');
+  }
+
+  await user.update({ emailVerifiedAt: new Date() });
+  await markVerificationTokenUsed(record);
+
+  return res.redirect(
+    `/?success=${encodeURIComponent('Correo verificado correctamente.')}`
   );
 };
