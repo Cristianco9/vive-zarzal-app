@@ -21,6 +21,7 @@ import { Notification } from './notification.js';
 import { Report } from './report.js';
 import { PasswordResetToken } from './passwordResetToken.js';
 import { AuditLog } from './auditLog.js';
+import { EmailVerificationToken } from './emailVerificationToken.js';
 
 export {
   User,
@@ -46,6 +47,7 @@ export {
   Report,
   PasswordResetToken,
   AuditLog,
+  EmailVerificationToken,
 };
 
 export function setupAssociations() {
@@ -298,4 +300,11 @@ export function setupAssociations() {
     onDelete: 'SET NULL',
   });
   AuditLog.belongsTo(User, { foreignKey: 'actorId', as: 'actor' });
+
+  User.hasMany(EmailVerificationToken, {
+    foreignKey: 'userId',
+    as: 'emailVerificationTokens',
+    onDelete: 'CASCADE',
+  });
+  EmailVerificationToken.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 }
