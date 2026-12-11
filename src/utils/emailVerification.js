@@ -42,6 +42,7 @@ export const markVerificationTokenUsed = (record) =>
 export const sendVerificationEmail = async (user) => {
   const token = await createVerificationToken(user.id);
   const link = `${appUrl()}/verify-email?token=${token}`;
+    if (process.env.NODE_ENV !== 'production') console.log(`[verificación] ${user.email}: ${link}`);
 
   await sendMail({
     to: user.email,
