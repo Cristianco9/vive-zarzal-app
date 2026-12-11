@@ -70,11 +70,13 @@
                 <div class="doc-actions">
                   <% if (!doc.isVerified) { %>
                     <form action="/admin/documents/<%= doc.id %>/verify" method="post" class="inline-form">
+                      <%- csrfField() %>
                       <input type="hidden" name="status" value="<%= status %>">
                       <button type="submit" class="btn btn-small btn-primary" <%= doc.hasSupport ? '' : 'disabled title="Necesita un soporte para verificarse"' %>>Verificar</button>
                     </form>
                   <% } else { %>
                     <form action="/admin/documents/<%= doc.id %>/revoke" method="post" class="inline-form">
+                      <%- csrfField() %>
                       <input type="hidden" name="status" value="<%= status %>">
                       <button type="submit" class="btn btn-small btn-outline">Revocar</button>
                     </form>

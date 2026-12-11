@@ -14,6 +14,7 @@
     method="post"
     class="form"
   >
+    <%- csrfField() %>
     <label for="label">Etiqueta (por ejemplo: Casa, Trabajo)</label>
     <input id="label" name="label" type="text" maxlength="50" required value="<%= values.label || '' %>">
 

@@ -33,6 +33,7 @@
             <div class="nav-dropdown-menu">
               <% if (isAdmin) { %>
                 <a href="/admin/metrics" class="<%= path.startsWith('/admin/metrics') ? 'active' : '' %>">Métricas</a>
+                <a href="/admin/audit" class="<%= path.startsWith('/admin/audit') ? 'active' : '' %>">Auditoría</a>
               <% } %>
               <% if (can('categories:manage')) { %>
                 <a href="/admin/categories" class="<%= path.startsWith('/admin/categories') ? 'active' : '' %>">Categorías</a>
@@ -62,6 +63,7 @@
           </a>
           <a class="btn btn-ghost btn-small" href="/profile/edit">Editar perfil</a>
           <form action="/logout" method="post" class="inline-form">
+            <%- csrfField() %>
             <button type="submit" class="btn btn-outline btn-small">Salir</button>
           </form>
         <% } else { %>

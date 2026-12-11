@@ -1,3 +1,4 @@
+import { AuditLog } from './auditLog.js';
 import { Category } from './category.js';
 import { City } from './city.js';
 import { Comment } from './comment.js';
@@ -318,10 +319,21 @@ export function setupAssociations() {
     as: 'user',
   });
 
+  User.hasMany(AuditLog, {
+    foreignKey: 'actorId',
+    as: 'auditLogs',
+    onDelete: 'SET NULL',
+  });
+  AuditLog.belongsTo(User, {
+    foreignKey: 'actorId',
+    as: 'actor',
+  });
+
   initialized = true;
 }
 
 export {
+  AuditLog,
   Category,
   City,
   Comment,

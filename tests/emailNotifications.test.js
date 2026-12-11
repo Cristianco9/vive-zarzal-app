@@ -17,6 +17,7 @@ import {
   notifyInteraction,
 } from '../src/utils/notificationService.js';
 import { signToken } from '../src/utils/auth.js';
+import { csrfHeaders } from './helpers/csrf.js';
 
 const suffix = Date.now().toString().slice(-9);
 let server;
@@ -207,6 +208,7 @@ test('el formulario en /profile/notifications guarda las preferencias del usuari
     method: 'POST',
     headers: {
       cookie: authorCookie,
+      ...csrfHeaders(authorCookie),
       'content-type': 'application/x-www-form-urlencoded',
     },
     body: form.toString(),

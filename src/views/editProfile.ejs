@@ -6,6 +6,7 @@
   </div>
 
   <form action="/profile/edit" method="post" class="form card-form">
+    <%- csrfField() %>
     <div class="form-row">
       <div class="form-group">
         <label for="firstName">Nombre</label>
@@ -40,6 +41,7 @@
     </div>
 
     <form action="/profile/notifications" method="post" class="form card-form">
+      <%- csrfField() %>
       <div class="form-group">
         <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-weight: 600;">
           <input

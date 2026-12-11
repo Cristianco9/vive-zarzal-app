@@ -223,7 +223,7 @@ src/public/uploads/*
 !src/public/uploads/.gitkeep
 
 # User document supports (sensitive, never public)
-storage/
+/storage/
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,macos,linux,node
 
