@@ -18,11 +18,11 @@
   "engines": {
     "node": ">=18"
   },
-  "scripts": {
+"scripts": {
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "lint": "eslint src tests",
-    "test": "node --test tests/*.test.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
     "test:setup": "npm run migrations:run && npm run seeds:run",
     "env-var": "cp ./env/.envExample ./.env && echo \"environment variables injected\"",
     "migrations:generate": "sequelize-cli migration:generate --config src/db/config.cjs --migrations-path src/db/migrations --name",
@@ -32,9 +32,11 @@
     "seeds:generate": "sequelize-cli seed:generate --config src/db/config.cjs --seeders-path src/db/seeders --name",
     "seeds:run": "sequelize-cli db:seed:all --config src/db/config.cjs --migrations-path src/db/migrations --models-path src/db/models --seeders-path src/db/seeders",
     "seeds:revert": "sequelize-cli db:seed:undo --config src/db/config.cjs --migrations-path src/db/migrations --models-path src/db/models --seeders-path src/db/seeders",
-    "seeds:delete": "sequelize-cli db:seed:undo:all --config src/db/config.cjs --migrations-path src/db/migrations --models-path src/db/models --seeders-path src/db/seeders"
+    "seeds:delete": "sequelize-cli db:seed:undo:all --config src/db/config.cjs --migrations-path src/db/migrations --models-path src/db/models --seeders-path src/db/seeders",
+    "images:migrate": "node scripts/migrate-images-to-s3.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1188.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
@@ -42,7 +44,8 @@
     "express": "^5.2.1",
     "joi": "^18.2.1",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^2.0.2",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.4",
     "pg": "^8.21.0",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.3"

@@ -1,78 +1,85 @@
-import { User } from './user.js';
+import { AuditLog } from './auditLog.js';
 import { Category } from './category.js';
-import { Publication } from './publication.js';
-import { Like } from './like.js';
-import { Rating } from './rating.js';
+import { City } from './city.js';
 import { Comment } from './comment.js';
-import { Role } from './role.js';
-import { Permission } from './permission.js';
-import { RolePermission } from './rolePermission.js';
-import { UserRole } from './userRole.js';
-import { DocumentType } from './documentType.js';
-import { UserDocument } from './userDocument.js';
 import { Country } from './country.js';
 import { Department } from './department.js';
-import { City } from './city.js';
-import { UserAddress } from './userAddress.js';
-import { Tag } from './tag.js';
-import { PublicationTag } from './publicationTag.js';
+import { DocumentType } from './documentType.js';
 import { Favorite } from './favorite.js';
+import { Like } from './like.js';
 import { Notification } from './notification.js';
+import { NotificationPreference } from './notificationPreference.js';
+import { PasswordResetToken } from './passwordResetToken.js';
+import { Permission } from './permission.js';
+import { Publication } from './publication.js';
+import { PublicationTag } from './publicationTag.js';
+import { Rating } from './rating.js';
 import { Report } from './report.js';
+import { Role } from './role.js';
+import { RolePermission } from './rolePermission.js';
+import { Tag } from './tag.js';
+import { User } from './user.js';
+import { UserAddress } from './userAddress.js';
+import { UserDocument } from './userDocument.js';
+import { UserRole } from './userRole.js';
 
-export {
-  User,
-  Category,
-  Publication,
-  Like,
-  Rating,
-  Comment,
-  Role,
-  Permission,
-  RolePermission,
-  UserRole,
-  DocumentType,
-  UserDocument,
-  Country,
-  Department,
-  City,
-  UserAddress,
-  Tag,
-  PublicationTag,
-  Favorite,
-  Notification,
-  Report,
-};
+let initialized = false;
 
 export function setupAssociations() {
+  if (initialized) {
+    return;
+  }
+
   User.hasMany(Publication, {
     foreignKey: 'userId',
     as: 'publications',
     onDelete: 'CASCADE',
   });
-  Publication.belongsTo(User, { foreignKey: 'userId', as: 'author' });
+  Publication.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'author',
+  });
 
   Category.hasMany(Publication, {
     foreignKey: 'categoryId',
     as: 'publications',
+    onDelete: 'RESTRICT',
   });
-  Publication.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });
+  Publication.belongsTo(Category, {
+    foreignKey: 'categoryId',
+    as: 'category',
+  });
 
-  User.hasMany(Like, { foreignKey: 'userId', as: 'likes', onDelete: 'CASCADE' });
-  Like.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+  User.hasMany(Like, {
+    foreignKey: 'userId',
+    as: 'likes',
+    onDelete: 'CASCADE',
+  });
+  Like.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'user',
+  });
+
   Publication.hasMany(Like, {
     foreignKey: 'publicationId',
     as: 'likes',
     onDelete: 'CASCADE',
   });
-  Like.belongsTo(Publication, { foreignKey: 'publicationId', as: 'publication' });
+  Like.belongsTo(Publication, {
+    foreignKey: 'publicationId',
+    as: 'publication',
+  });
 
   User.hasMany(Rating, {
     foreignKey: 'userId',
     as: 'ratings',
     onDelete: 'CASCADE',
   });
-  Rating.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+  Rating.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'user',
+  });
+
   Publication.hasMany(Rating, {
     foreignKey: 'publicationId',
     as: 'ratings',
@@ -88,7 +95,11 @@ export function setupAssociations() {
     as: 'comments',
     onDelete: 'CASCADE',
   });
-  Comment.belongsTo(User, { foreignKey: 'userId', as: 'author' });
+  Comment.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'author',
+  });
+
   Publication.hasMany(Comment, {
     foreignKey: 'publicationId',
     as: 'comments',
@@ -111,18 +122,6 @@ export function setupAssociations() {
     otherKey: 'userId',
     as: 'users',
   });
-  User.hasMany(UserRole, {
-    foreignKey: 'userId',
-    as: 'userRoles',
-    onDelete: 'CASCADE',
-  });
-  UserRole.belongsTo(User, { foreignKey: 'userId', as: 'user' });
-  Role.hasMany(UserRole, {
-    foreignKey: 'roleId',
-    as: 'userRoles',
-    onDelete: 'CASCADE',
-  });
-  UserRole.belongsTo(Role, { foreignKey: 'roleId', as: 'role' });
 
   Role.belongsToMany(Permission, {
     through: RolePermission,
@@ -136,28 +135,17 @@ export function setupAssociations() {
     otherKey: 'roleId',
     as: 'roles',
   });
-  Role.hasMany(RolePermission, {
-    foreignKey: 'roleId',
-    as: 'rolePermissions',
-    onDelete: 'CASCADE',
-  });
-  RolePermission.belongsTo(Role, { foreignKey: 'roleId', as: 'role' });
-  Permission.hasMany(RolePermission, {
-    foreignKey: 'permissionId',
-    as: 'rolePermissions',
-    onDelete: 'CASCADE',
-  });
-  RolePermission.belongsTo(Permission, {
-    foreignKey: 'permissionId',
-    as: 'permission',
-  });
 
   User.hasMany(UserDocument, {
     foreignKey: 'userId',
     as: 'documents',
     onDelete: 'CASCADE',
   });
-  UserDocument.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+  UserDocument.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'user',
+  });
+
   DocumentType.hasMany(UserDocument, {
     foreignKey: 'documentTypeId',
     as: 'userDocuments',
@@ -173,25 +161,40 @@ export function setupAssociations() {
     as: 'departments',
     onDelete: 'CASCADE',
   });
-  Department.belongsTo(Country, { foreignKey: 'countryId', as: 'country' });
+  Department.belongsTo(Country, {
+    foreignKey: 'countryId',
+    as: 'country',
+  });
+
   Department.hasMany(City, {
     foreignKey: 'departmentId',
     as: 'cities',
     onDelete: 'CASCADE',
   });
-  City.belongsTo(Department, { foreignKey: 'departmentId', as: 'department' });
-  City.hasMany(UserAddress, {
-    foreignKey: 'cityId',
-    as: 'addresses',
-    onDelete: 'RESTRICT',
+  City.belongsTo(Department, {
+    foreignKey: 'departmentId',
+    as: 'department',
   });
-  UserAddress.belongsTo(City, { foreignKey: 'cityId', as: 'city' });
+
   User.hasMany(UserAddress, {
     foreignKey: 'userId',
     as: 'addresses',
     onDelete: 'CASCADE',
   });
-  UserAddress.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+  UserAddress.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'user',
+  });
+
+  City.hasMany(UserAddress, {
+    foreignKey: 'cityId',
+    as: 'addresses',
+    onDelete: 'RESTRICT',
+  });
+  UserAddress.belongsTo(City, {
+    foreignKey: 'cityId',
+    as: 'city',
+  });
 
   Publication.belongsToMany(Tag, {
     through: PublicationTag,
@@ -205,28 +208,17 @@ export function setupAssociations() {
     otherKey: 'publicationId',
     as: 'publications',
   });
-  Publication.hasMany(PublicationTag, {
-    foreignKey: 'publicationId',
-    as: 'tagLinks',
-    onDelete: 'CASCADE',
-  });
-  PublicationTag.belongsTo(Publication, {
-    foreignKey: 'publicationId',
-    as: 'publication',
-  });
-  Tag.hasMany(PublicationTag, {
-    foreignKey: 'tagId',
-    as: 'publicationLinks',
-    onDelete: 'CASCADE',
-  });
-  PublicationTag.belongsTo(Tag, { foreignKey: 'tagId', as: 'tag' });
 
   User.hasMany(Favorite, {
     foreignKey: 'userId',
     as: 'favorites',
     onDelete: 'CASCADE',
   });
-  Favorite.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+  Favorite.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'user',
+  });
+
   Publication.hasMany(Favorite, {
     foreignKey: 'publicationId',
     as: 'favorites',
@@ -242,29 +234,61 @@ export function setupAssociations() {
     as: 'notifications',
     onDelete: 'CASCADE',
   });
-  Notification.belongsTo(User, { foreignKey: 'userId', as: 'recipient' });
+  Notification.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'recipient',
+  });
+
+  User.hasMany(Notification, {
+    foreignKey: 'actorId',
+    as: 'triggeredNotifications',
+    onDelete: 'SET NULL',
+  });
+  Notification.belongsTo(User, {
+    foreignKey: 'actorId',
+    as: 'actor',
+  });
+
   Publication.hasMany(Notification, {
     foreignKey: 'relatedPublicationId',
     as: 'notifications',
-    onDelete: 'SET NULL',
+    onDelete: 'CASCADE',
   });
   Notification.belongsTo(Publication, {
     foreignKey: 'relatedPublicationId',
-    as: 'relatedPublication',
+    as: 'publication',
+  });
+
+  User.hasOne(NotificationPreference, {
+    foreignKey: 'userId',
+    as: 'notificationPreference',
+    onDelete: 'CASCADE',
+  });
+  NotificationPreference.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'user',
   });
 
   User.hasMany(Report, {
     foreignKey: 'reporterId',
-    as: 'submittedReports',
+    as: 'reports',
     onDelete: 'CASCADE',
   });
-  Report.belongsTo(User, { foreignKey: 'reporterId', as: 'reporter' });
+  Report.belongsTo(User, {
+    foreignKey: 'reporterId',
+    as: 'reporter',
+  });
+
   User.hasMany(Report, {
     foreignKey: 'reviewedBy',
     as: 'reviewedReports',
     onDelete: 'SET NULL',
   });
-  Report.belongsTo(User, { foreignKey: 'reviewedBy', as: 'reviewer' });
+  Report.belongsTo(User, {
+    foreignKey: 'reviewedBy',
+    as: 'reviewer',
+  });
+
   Publication.hasMany(Report, {
     foreignKey: 'publicationId',
     as: 'reports',
@@ -274,10 +298,63 @@ export function setupAssociations() {
     foreignKey: 'publicationId',
     as: 'publication',
   });
+
   Comment.hasMany(Report, {
     foreignKey: 'commentId',
     as: 'reports',
     onDelete: 'CASCADE',
   });
-  Report.belongsTo(Comment, { foreignKey: 'commentId', as: 'comment' });
+  Report.belongsTo(Comment, {
+    foreignKey: 'commentId',
+    as: 'comment',
+  });
+
+  User.hasMany(PasswordResetToken, {
+    foreignKey: 'userId',
+    as: 'passwordResetTokens',
+    onDelete: 'CASCADE',
+  });
+  PasswordResetToken.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'user',
+  });
+
+  User.hasMany(AuditLog, {
+    foreignKey: 'actorId',
+    as: 'auditLogs',
+    onDelete: 'SET NULL',
+  });
+  AuditLog.belongsTo(User, {
+    foreignKey: 'actorId',
+    as: 'actor',
+  });
+
+  initialized = true;
 }
+
+export {
+  AuditLog,
+  Category,
+  City,
+  Comment,
+  Country,
+  Department,
+  DocumentType,
+  Favorite,
+  Like,
+  Notification,
+  NotificationPreference,
+  PasswordResetToken,
+  Permission,
+  Publication,
+  PublicationTag,
+  Rating,
+  Report,
+  Role,
+  RolePermission,
+  Tag,
+  User,
+  UserAddress,
+  UserDocument,
+  UserRole,
+};

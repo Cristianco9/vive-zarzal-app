@@ -1,0 +1,107 @@
+<%- include('partials/header') %>
+
+<main class="container form-page">
+  <div class="section-heading">
+    <h1>Editar perfil</h1>
+  </div>
+
+  <form action="/profile/edit" method="post" class="form card-form">
+    <%- csrfField() %>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="firstName">Nombre</label>
+        <input id="firstName" name="firstName" type="text" value="<%= values.firstName || '' %>" required maxlength="80">
+      </div>
+      <div class="form-group">
+        <label for="lastName">Apellido</label>
+        <input id="lastName" name="lastName" type="text" value="<%= values.lastName || '' %>" required maxlength="80">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="email">Correo</label>
+      <input id="email" name="email" type="email" value="<%= values.email || '' %>" required maxlength="150">
+    </div>
+
+    <div class="form-group">
+      <label for="bio">Biografía</label>
+      <textarea id="bio" name="bio" rows="4" maxlength="500" placeholder="Cuéntanos qué te gusta cocinar."><%= values.bio || '' %></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      <a class="btn btn-ghost" href="/users/<%= currentUser.id %>">Cancelar</a>
+    </div>
+  </form>
+
+  <section id="notificaciones" style="margin-top: 2rem;">
+    <div class="section-heading">
+      <h2>Notificaciones por correo</h2>
+      <p class="muted">Elige qué avisos quieres recibir en <strong><%= currentUser.email %></strong> y con qué frecuencia máxima.</p>
+    </div>
+
+    <form action="/profile/notifications" method="post" class="form card-form">
+      <%- csrfField() %>
+      <div class="form-group">
+        <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-weight: 600;">
+          <input
+            type="checkbox"
+            name="emailEnabled"
+            <%= notificationPreference?.emailEnabled ? 'checked' : '' %>
+          >
+          <span>Activar notificaciones por correo electrónico</span>
+        </label>
+      </div>
+
+      <fieldset style="border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; margin: 0 0 1rem;">
+        <legend style="padding: 0 0.4rem; font-size: 0.9rem; color: var(--muted); font-weight: 600;">Eventos que notifican por correo</legend>
+
+        <label style="display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.5rem; cursor: pointer;">
+          <input
+            type="checkbox"
+            name="notifyLikes"
+            <%= notificationPreference?.notifyLikes !== false ? 'checked' : '' %>
+          >
+          <span>Me gusta en mis publicaciones</span>
+        </label>
+
+        <label style="display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.5rem; cursor: pointer;">
+          <input
+            type="checkbox"
+            name="notifyComments"
+            <%= notificationPreference?.notifyComments !== false ? 'checked' : '' %>
+          >
+          <span>Nuevos comentarios en mis publicaciones</span>
+        </label>
+
+        <label style="display: flex; align-items: center; gap: 0.55rem; cursor: pointer;">
+          <input
+            type="checkbox"
+            name="notifyRatings"
+            <%= notificationPreference?.notifyRatings !== false ? 'checked' : '' %>
+          >
+          <span>Nuevas calificaciones en mis publicaciones</span>
+        </label>
+      </fieldset>
+
+      <div class="form-group">
+        <label for="minIntervalMinutes">Límite de frecuencia</label>
+        <select id="minIntervalMinutes" name="minIntervalMinutes">
+          <% (emailIntervalOptions || []).forEach((option) => { %>
+            <option
+              value="<%= option.value %>"
+              <%= Number(notificationPreference?.minIntervalMinutes ?? 15) === option.value ? 'selected' : '' %>
+            ><%= option.label %></option>
+          <% }) %>
+        </select>
+        <small class="muted">Las notificaciones dentro de la plataforma siguen registrándose normalmente aunque el correo esté pausado o en ventana de espera.</small>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Guardar preferencias</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

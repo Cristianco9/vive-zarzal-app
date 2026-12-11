@@ -1,0 +1,19 @@
+<% if (pagination && pagination.totalPages > 1) { %>
+  <nav class="pagination" aria-label="Paginación">
+    <% if (pagination.hasPrev) { %>
+      <a class="btn btn-outline" rel="prev" href="<%= pageUrl(pagination.page - 1) %>">← Anterior</a>
+    <% } else { %>
+      <span class="btn btn-outline is-disabled" aria-disabled="true">← Anterior</span>
+    <% } %>
+
+    <span class="pagination-info">
+      Página <%= pagination.page %> de <%= pagination.totalPages %>
+    </span>
+
+    <% if (pagination.hasNext) { %>
+      <a class="btn btn-outline" rel="next" href="<%= pageUrl(pagination.page + 1) %>">Siguiente →</a>
+    <% } else { %>
+      <span class="btn btn-outline is-disabled" aria-disabled="true">Siguiente →</span>
+    <% } %>
+  </nav>
+<% } %>
