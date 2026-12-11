@@ -291,3 +291,25 @@ export const verifyEmail = async (req, res) => {
     `/?success=${encodeURIComponent('Correo verificado correctamente.')}`
   );
 };
+export const resendVerification = async (req, res) => {
+  const user = await User.findByPk(req.currentUser.id);
+
+  if (!user || user.emailVerifiedAt) {
+    return res.redirect(
+      `/?success=${encodeURIComponent('Tu correo ya está verificado.')}`
+    );
+  }
+
+  try {
+    await sendVerificationEmail(user);
+  } catch (err) {
+    console.error('Error al reenviar la verificación de correo:', err);
+    return res.redirect(
+      `/?error=${encodeURIComponent('No pudimos enviar el correo. Intenta de nuevo más tarde.')}`
+    );
+  }
+
+  return res.redirect(
+    `/?success=${encodeURIComponent('Te enviamos un nuevo enlace de verificación.')}`
+  );
+};

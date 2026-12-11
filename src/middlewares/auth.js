@@ -38,7 +38,7 @@ export const loadCurrentUser = async (req, res, next) => {
   try {
     const payload = verifyToken(token);
     const user = await User.findByPk(payload.id, {
-      attributes: ['id', 'firstName', 'lastName', 'username', 'email', 'bio'],
+      attributes: ['id', 'firstName', 'lastName', 'username', 'email', 'bio', 'emailVerifiedAt'],
       include: [
         {
           model: Role,
