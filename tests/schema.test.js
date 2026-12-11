@@ -8,6 +8,7 @@ import {
   DocumentType,
   Favorite,
   Notification,
+  NotificationPreference,
   Permission,
   Publication,
   Report,
@@ -38,6 +39,7 @@ const expectedTables = [
   'publication_tags',
   'favorites',
   'notifications',
+  'notification_preferences',
   'reports',
 ];
 
@@ -50,7 +52,7 @@ after(async () => {
   await sequelize.close();
 });
 
-test('el esquema contiene las 21 tablas del dominio', async () => {
+test('el esquema contiene las 22 tablas del dominio', async () => {
   const tables = await sequelize.getQueryInterface().showAllTables();
   const names = tables.map((table) =>
     typeof table === 'string' ? table : table.tableName
@@ -103,7 +105,9 @@ test('las asociaciones nuevas están registradas', () => {
   assert.ok(User.associations.favorites);
   assert.ok(Favorite.associations.publication);
   assert.ok(User.associations.notifications);
+  assert.ok(User.associations.notificationPreference);
   assert.ok(Notification.associations.recipient);
+  assert.ok(NotificationPreference.associations.user);
   assert.ok(Report.associations.reporter);
   assert.ok(Report.associations.publication);
   assert.ok(Report.associations.comment);
