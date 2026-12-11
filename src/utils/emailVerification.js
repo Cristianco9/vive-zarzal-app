@@ -1,11 +1,15 @@
 import crypto from 'node:crypto';
 import { Op } from 'sequelize';
 import { EmailVerificationToken } from '../db/models/index.js';
+import { sendMail } from './mailer.js';
 
 const TTL_HOURS = 24;
 
 const hashToken = (token) =>
   crypto.createHash('sha256').update(token).digest('hex');
+
+const appUrl = () =>
+  process.env.APP_URL || `http://localhost:${process.env.APP_PORT || 3377}`;
 
 // Crea un token nuevo y borra los anteriores sin usar del usuario
 export const createVerificationToken = async (userId) => {
@@ -33,3 +37,16 @@ export const findValidVerificationToken = (token) =>
 
 export const markVerificationTokenUsed = (record) =>
   record.update({ usedAt: new Date() });
+
+// Crea el token y envía el enlace al correo del usuario
+export const sendVerificationEmail = async (user) => {
+  const token = await createVerificationToken(user.id);
+  const link = `${appUrl()}/verify-email?token=${token}`;
+
+  await sendMail({
+    to: user.email,
+    subject: 'Verifica tu correo',
+    text: `Usa este enlace para verificar tu correo (vence en 24 horas): ${link}`,
+    html: `<p>Usa este enlace para verificar tu correo (vence en 24 horas):</p><p><a href="${link}">${link}</a></p>`,
+  });
+};

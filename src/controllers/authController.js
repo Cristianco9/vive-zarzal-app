@@ -12,6 +12,7 @@ import {
   registerSchema,
   resetPasswordSchema,
 } from '../schemas/index.js';
+import { sendVerificationEmail } from '../utils/emailVerification.js';
 import { sendMail } from '../utils/mailer.js';
 import {
   createResetToken,
@@ -133,6 +134,13 @@ export const register = async (req, res) => {
 
   if (memberRole) {
     await user.addRole(memberRole);
+  }
+
+  try {
+    await sendVerificationEmail(user);
+  } catch (err) {
+    // Si el correo falla, la cuenta igual queda creada
+    console.error('Error al enviar la verificación de correo:', err);
   }
 
   return res.redirect(
