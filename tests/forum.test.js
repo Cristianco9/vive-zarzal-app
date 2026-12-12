@@ -184,6 +184,8 @@ test('foro comunitario de comida: flujos esenciales', async (t) => {
     userB = await User.findOne({ where: { username: accountB.username } });
     assert.ok(userA);
     assert.ok(userB);
+    await userA.update({ emailVerifiedAt: new Date() });
+    await userB.update({ emailVerifiedAt: new Date() });
 
     const memberRole = await Role.findOne({ where: { slug: 'member' } });
     const userRoles = await userA.getRoles();

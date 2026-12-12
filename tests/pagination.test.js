@@ -124,6 +124,7 @@ before(async () => {
 
   user = await User.findOne({ where: { username: account.username } });
   assert.ok(user);
+  await user.update({ emailVerifiedAt: new Date() });
 
   for (let n = 1; n <= TOTAL; n += 1) {
     const created = await client.publication(

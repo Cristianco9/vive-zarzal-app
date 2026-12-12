@@ -124,6 +124,7 @@ before(async () => {
 
   user = await User.findOne({ where: { username: account.username } });
   assert.ok(user);
+  await user.update({ emailVerifiedAt: new Date() });
 });
 
 after(async () => {
