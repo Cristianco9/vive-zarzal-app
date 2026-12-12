@@ -21,11 +21,12 @@ Documento de continuidad para el equipo que retoma el desarrollo de **Vive Zarza
 * Validación con Joi y manejo centralizado de errores.
 * Reporte de publicaciones y comentarios por parte de usuarios autenticados, con motivo de una lista cerrada, detalles opcionales, estado inicial `pending` y bloqueo de reportes duplicados o sobre contenido propio.
 * Documentos propios con soporte opcional (PDF, JPG o PNG, máx. 5 MB): carga, reemplazo, descarga solo por el dueño y borrado del archivo al eliminar el documento.
-* Recuperación de contraseña: `/forgot-password` y `/reset-password`. El token se genera con 32 bytes aleatorios, solo se guarda su hash SHA-256, vence en 1 hora (`RESET_TOKEN_TTL_MINUTES`) y se usa una sola vez.
+* Recuperación de contraseña: `/forgot-password` y `/reset-password`. El token se genera con 32 bytes aleatorios, solo se guarda su hash SHA-256, vence en 1 hora (`RESET_TOKEN_TTL_MINUTES`) 
+* Verificación de correo: al registrarse se envía un enlace a `/verify-email` (token de 32 bytes, solo se guarda su hash SHA-256, vence en 24 horas y se usa una sola vez). Un usuario sin verificar ve un aviso con botón para reenviar el enlace (`POST /verify-email/resend`, requiere sesión). Publicar (`/publications/new` y `POST /publications`) exige correo verificado. Al cambiar el correo en `/profile/edit` la verificación se reinicia y se envía un enlace nuevo. Las cuentas anteriores a la migración quedaron verificadas.
 
 ### Base de datos
 
-* 22 tablas de dominio más `SequelizeMeta`.
+* 24 tablas de dominio más `SequelizeMeta`.
 * Migraciones reproducibles en `src/db/migrations/`.
 * Modelos y asociaciones en `src/db/models/`.
 * Seeders idempotentes en `src/db/seeders/`.
@@ -39,6 +40,7 @@ Documento de continuidad para el equipo que retoma el desarrollo de **Vive Zarza
 * `npm run lint`: ESLint sobre `src` y `tests`.
 * Pruebas de permisos `403`, recursos `404`, duplicados y archivos inválidos.
 * Pruebas de recuperación de contraseña con un transporte de correo simulado (`tests/passwordReset.test.js`).
+* Pruebas de verificación de correo (`tests/emailVerification.test.js`): registro, reenvío, enlace usado o inválido, restricción para publicar y cambio de correo.
 
 ## Qué está preparado pero todavía no tiene interfaz
 
@@ -87,6 +89,7 @@ PostgreSQL
 | `src/controllers/` | Casos de uso existentes. |
 | `src/utils/mailer.js` | Envío de correo (Nodemailer) con transporte configurable por entorno. |
 | `src/utils/passwordReset.js` | Creación, validación e invalidación de tokens de recuperación. |
+| `src/utils/emailVerification.js` | Creación, validación e invalidación de tokens de verificación de correo y envío del enlace. |
 | `src/views/` | Vistas EJS. |
 | `docs/DATABASE.md` | Catálogo detallado del esquema. |
 
@@ -125,7 +128,7 @@ npm run lint
 7. Direcciones y selectores de país/departamento/ciudad.
 8. ~~Notificaciones al recibir likes, comentarios y calificaciones.~~ (la creación automática ya está implementada; ver `src/utils/notificationService.js`)
 9. Búsqueda y paginación del feed.
-10. ~~Recuperación de contraseña~~ (hecho). Falta la verificación de correo.
+10. ~~~~Recuperación de contraseña~~~~ (hecho). ~~~~Verificación de correo~~~~ (hecho: enlace al registrarse, reenvío, aviso y restricción para publicar).
 
 ### Prioridad baja
 
