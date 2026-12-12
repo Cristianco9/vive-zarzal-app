@@ -324,6 +324,37 @@ El registro asigna automáticamente el rol `member`. Los roles del usuario auten
 
 Los seeders son idempotentes: se pueden ejecutar varias veces sin duplicar los catálogos.
 
+### Seeders y producción
+
+Los seeders se dividen en dos grupos. Los **esenciales** son datos que la aplicación necesita para funcionar y son seguros en producción. Los **de ejemplo** (llevan `-demo-` en el nombre) son datos para desarrollo y pruebas, y no se cargan en producción.
+
+| Seeder | Qué siembra | Grupo | En producción |
+| --- | --- | --- | --- |
+| `...-categories.cjs` | 7 categorías base (solo si la tabla está vacía) | Esencial | Se ejecuta |
+| `...-roles-and-permissions.cjs` | Roles `admin`, `moderator` y `member`, 14 permisos y sus relaciones | Esencial | Se ejecuta |
+| `...-document-types.cjs` | 6 tipos de documento (CC, CE, PA, TI, PPT, NIT) | Esencial | Se ejecuta |
+| `...-demo-locations.cjs` | Colombia, sus departamentos y ciudades principales | Ejemplo | Se omite |
+| `...-demo-tags.cjs` | 8 etiquetas de ejemplo | Ejemplo | Se omite |
+
+`npm run seeds:run` decide según `NODE_ENV`:
+
+- Con `NODE_ENV=production` solo se ejecutan los esenciales, y los de ejemplo avisan que fueron omitidos.
+- Con cualquier otro valor (o sin definirlo) se ejecutan todos.
+- `SEED_DEMO=true` fuerza los de ejemplo aunque `NODE_ENV` sea `production` (por ejemplo, en un entorno de demostración).
+
+```bash
+# Linux / macOS
+NODE_ENV=production npm run seeds:run
+
+# PowerShell
+$env:NODE_ENV="production"; npm run seeds:run
+```
+
+Para marcar un seeder nuevo como de ejemplo, incluye `-demo-` en el nombre del archivo y, al inicio de `up`, usa la guarda `shouldSeedDemo()` de `src/db/seedMode.cjs`. Los esenciales no la usan. `tests/seeders.test.js` comprueba esa regla.
+
+> En producción no hay ubicaciones sembradas, y las direcciones de usuario las necesitan. Antes de habilitar esa función hay que cargar el catálogo real de ciudades o usar `SEED_DEMO=true`.
+
+
 ## Pruebas
 
 Las pruebas cubren los flujos funcionales y la estructura de la base de datos:

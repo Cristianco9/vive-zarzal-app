@@ -1,6 +1,7 @@
 'use strict';
 
 const { QueryTypes } = require('sequelize');
+const { shouldSeedDemo } = require('../seedMode.cjs');
 
 const tags = [
   ['Rápido', 'rapido'],
@@ -15,6 +16,13 @@ const tags = [
 
 module.exports = {
   async up(queryInterface) {
+    if (!shouldSeedDemo()) {
+      console.log(
+        'Omitido en producción: etiquetas de ejemplo (usa SEED_DEMO=true para forzarlo).'
+      );
+      return;
+    }
+
     const existing = await queryInterface.sequelize.query(
       'SELECT slug FROM tags',
       { type: QueryTypes.SELECT }
