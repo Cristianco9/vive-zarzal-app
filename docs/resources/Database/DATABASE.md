@@ -1,6 +1,6 @@
 # Catálogo de base de datos
 
-El proyecto usa PostgreSQL y Sequelize 6. El esquema tiene **21 tablas de dominio** y la tabla técnica `SequelizeMeta`, que registra las migraciones aplicadas.
+El proyecto usa PostgreSQL y Sequelize 6. El esquema tiene **22 tablas de dominio** y la tabla técnica `SequelizeMeta`, que registra las migraciones aplicadas.
 
 ## Convenciones
 
@@ -19,6 +19,7 @@ El proyecto usa PostgreSQL y Sequelize 6. El esquema tiene **21 tablas de domini
 | --- | --- |
 | Núcleo del foro | `users`, `categories`, `publications`, `likes`, `ratings`, `comments` |
 | Control de acceso | `roles`, `permissions`, `role_permissions`, `user_roles` |
+| Verificación de correo | `email_verification_tokens` |
 | Identidad | `document_types`, `user_documents` |
 | Ubicación | `countries`, `departments`, `cities`, `user_addresses` |
 | Descubrimiento | `tags`, `publication_tags`, `favorites` |
@@ -39,6 +40,7 @@ Cuentas de la comunidad.
 | `email` | varchar(150) | Único |
 | `password` | varchar(255) | Hash bcrypt |
 | `bio` | text | Opcional |
+| `email_verified_at` | timestamp | Nulo = correo sin verificar. Las cuentas anteriores a la migración quedaron verificadas |
 
 Relaciones: publicaciones, likes, calificaciones, comentarios, roles, documentos, direcciones, favoritos, notificaciones y reportes.
 
@@ -93,6 +95,22 @@ Comentarios de una publicación.
 * `user_id` y `publication_id` con FK `CASCADE`.
 * `content` en texto.
 * Índices por publicación y usuario.
+
+## Verificación de correo
+
+### `email_verification_tokens`
+
+Enlaces de verificación de correo. Se guarda solo el hash del token, nunca el token.
+
+| Columna | Tipo | Notas |
+| --- | --- | --- |
+| `id` | integer | PK |
+| `user_id` | integer | FK a `users`, `CASCADE` |
+| `token_hash` | varchar(64) | Único, SHA-256 del token |
+| `expires_at` | timestamp | Obligatorio, vence a las 24 horas |
+| `used_at` | timestamp | Nulo mientras el enlace no se haya usado |
+
+Índice: `user_id`. Al pedir un enlace nuevo se borran los anteriores sin usar del usuario.
 
 ## Control de acceso
 
@@ -246,6 +264,7 @@ Reportes de contenido para moderación.
 
 ```text
 User 1 ── * Publication
+User 1 ── * EmailVerificationToken
 User 1 ── * Like / Rating / Comment / Favorite / Notification
 User * ── * Role        (user_roles)
 Role * ── * Permission  (role_permissions)
