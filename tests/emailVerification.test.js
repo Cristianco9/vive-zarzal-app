@@ -29,13 +29,16 @@ const account = {
 };
 
 const createClient = () => {
-  let cookie = '';
+  const jar = new Map();
 
   const send = async (path, options = {}) => {
     const headers = new Headers(options.headers || {});
 
-    if (cookie) {
-      headers.set('cookie', cookie);
+    if (jar.size) {
+      headers.set(
+        'cookie',
+        [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
+      );
     }
 
     const response = await fetch(`${baseUrl}${path}`, {
@@ -44,38 +47,49 @@ const createClient = () => {
       redirect: 'manual',
     });
 
-    const setCookies = response.headers.getSetCookie
-      ? response.headers.getSetCookie()
-      : [];
-    const authCookie = setCookies.find((item) =>
-      item.startsWith('authentication=')
-    );
-
-    if (authCookie) {
-      cookie = authCookie.split(';')[0];
-    }
+    (response.headers.getSetCookie?.() || []).forEach((item) => {
+      const [pair] = item.split(';');
+      const index = pair.indexOf('=');
+      jar.set(pair.slice(0, index), pair.slice(index + 1));
+    });
 
     return response;
+  };
+
+  // Abre la página de inicio y saca el token CSRF, como haría un navegador.
+  const csrfToken = async () => {
+    const page = await send('/');
+    const html = await page.text();
+    return html.match(/name="_csrf" value="([a-f0-9]+)"/)?.[1];
   };
 
   return {
     get: (path) => send(path),
 
-    form: (path, data) =>
-      send(path, {
+    form: async (path, data) => {
+      const token = await csrfToken();
+
+      return send(path, {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams(data).toString(),
-      }),
+        body: new URLSearchParams({ ...data, _csrf: token }).toString(),
+      });
+    },
 
-    publication(path, fields) {
+    publication: async (path, fields) => {
+      const token = await csrfToken();
       const body = new FormData();
 
       Object.entries(fields).forEach(([key, value]) => {
         body.set(key, value);
       });
 
-      return send(path, { method: 'POST', body });
+      const separator = path.includes('?') ? '&' : '?';
+
+      return send(`${path}${separator}_csrf=${token}`, {
+        method: 'POST',
+        body,
+      });
     },
   };
 };

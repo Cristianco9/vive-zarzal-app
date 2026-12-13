@@ -51,6 +51,7 @@ before(async () => {
     username: `img_tester_${suffix}`,
     email: `img_tester_${suffix}@example.com`,
     password: 'no-se-usa-en-estas-pruebas',
+    emailVerifiedAt: new Date(),
   });
   await user.addRole(memberRole);
   cookie = `authentication=${signToken(user)}`;
