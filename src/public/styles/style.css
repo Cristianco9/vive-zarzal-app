@@ -24,6 +24,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-padding-top: 88px; /* header sticky */
 }
@@ -863,32 +867,13 @@ p {
 .comment-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
 
-.comment-edit summary {
-  list-style: none;
-  cursor: pointer;
-}
-
-.comment-edit summary::-webkit-details-marker {
-  display: none;
-}
-
-.comment-edit[open] {
-  flex-basis: 100%;
-}
-
 .comment-edit-form {
   display: grid;
-  gap: 0.65rem;
-  margin-top: 0.75rem;
-}
-
-.comment-edit-form .form-actions {
-  padding-top: 0;
 }
 
 /* Profile */

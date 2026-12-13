@@ -175,27 +175,37 @@
         <p class="comment-content"><%= comment.content %></p>
 
         <% if (currentUser && currentUser.id === comment.author.id) { %>
-          <div class="comment-actions">
-            <details class="comment-edit">
-              <summary class="btn btn-ghost btn-small">Editar</summary>
-              <form action="/comments/<%= comment.id %>/edit" method="post" class="comment-edit-form">
-                <%- csrfField() %>
-                <textarea name="content" rows="3" maxlength="1000" required aria-label="Editar comentario"><%= comment.content %></textarea>
-                <div class="form-actions">
-                  <button type="submit" class="btn btn-small btn-primary">Guardar cambios</button>
-                </div>
-              </form>
-            </details>
+          <form
+            id="comment-edit-<%= comment.id %>"
+            action="/comments/<%= comment.id %>/edit"
+            method="post"
+            class="comment-edit-form"
+          >
+            <%- csrfField() %>
+            <textarea name="content" rows="3" maxlength="1000" required aria-label="Editar comentario"><%= comment.content %></textarea>
+          </form>
 
-            <form
-              action="/comments/<%= comment.id %>/delete"
-              method="post"
-              class="inline-form"
-              onsubmit="return confirm('¿Eliminar este comentario?');"
-            >
-              <%- csrfField() %>
-              <button type="submit" class="btn btn-small btn-danger">Eliminar</button>
-            </form>
+          <form
+            id="comment-delete-<%= comment.id %>"
+            action="/comments/<%= comment.id %>/delete"
+            method="post"
+            hidden
+            onsubmit="return confirm('¿Eliminar este comentario?');"
+          >
+            <%- csrfField() %>
+          </form>
+
+          <div class="comment-actions">
+            <button
+              type="button"
+              class="btn btn-ghost btn-small"
+              data-comment-edit
+              aria-controls="comment-edit-<%= comment.id %>"
+              aria-expanded="false"
+              hidden
+            >Editar</button>
+            <button type="submit" form="comment-edit-<%= comment.id %>" class="btn btn-primary btn-small" data-comment-save>Guardar cambios</button>
+            <button type="submit" form="comment-delete-<%= comment.id %>" class="btn btn-danger btn-small">Eliminar</button>
           </div>
         <% } %>
 
@@ -210,5 +220,44 @@
     <% }) %>
   </section>
 </main>
+
+<script>
+  // Edición de comentarios: el campo y «Guardar cambios» aparecen solo al pulsar «Editar».
+  document.querySelectorAll('[data-comment-edit]').forEach((toggle) => {
+    const comment = toggle.closest('.comment');
+    const content = comment.querySelector('.comment-content');
+    const form = comment.querySelector('.comment-edit-form');
+    const save = comment.querySelector('[data-comment-save]');
+    const textarea = form.querySelector('textarea');
+    const original = textarea.value;
+
+    const setEditing = (editing) => {
+      form.hidden = !editing;
+      save.hidden = !editing;
+      content.hidden = editing;
+      toggle.setAttribute('aria-expanded', String(editing));
+      toggle.textContent = editing ? 'Cancelar' : 'Editar';
+      if (editing) {
+        textarea.focus();
+      } else {
+        textarea.value = original;
+      }
+    };
+
+    toggle.hidden = false;
+    setEditing(false);
+
+    toggle.addEventListener('click', () => {
+      setEditing(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+
+    textarea.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        setEditing(false);
+        toggle.focus();
+      }
+    });
+  });
+</script>
 
 <%- include('partials/footer') %>
