@@ -1,0 +1,7 @@
+<%
+  // Muestra la foto de perfil o, si no hay, las iniciales.
+  // Uso: include('partials/avatar', { user, size: 'small' | 'large', initials: 2, alt: '...' })
+  const avatarSize = locals.size ? ` avatar-${locals.size}` : '';
+  const avatarInitials = (user.firstName || '?').charAt(0) +
+    (locals.initials === 2 ? (user.lastName || '').charAt(0) : '');
+%><span class="avatar<%= avatarSize %>"><% if (user.avatarUrl) { %><img src="<%= user.avatarUrl %>" alt="<%= locals.alt || '' %>" loading="lazy" width="96" height="96"><% } else { %><%= avatarInitials %><% } %></span>

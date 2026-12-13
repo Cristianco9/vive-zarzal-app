@@ -32,7 +32,7 @@ export const publicationSummaryInclude = [
   {
     model: User,
     as: 'author',
-    attributes: ['id', 'firstName', 'lastName', 'username'],
+    attributes: ['id', 'firstName', 'lastName', 'username', 'avatarUrl'],
   },
   {
     model: Category,
@@ -76,7 +76,7 @@ const publicationDetailInclude = [
       {
         model: User,
         as: 'author',
-        attributes: ['id', 'firstName', 'lastName', 'username'],
+        attributes: ['id', 'firstName', 'lastName', 'username', 'avatarUrl'],
       },
     ],
   },

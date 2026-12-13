@@ -24,7 +24,7 @@
 
     <div class="card-meta">
       <a href="/users/<%= publication.author.id %>" class="author">
-        <span class="avatar avatar-small"><%= publication.author.firstName.charAt(0) %></span>
+        <%- include('avatar', { user: publication.author, size: 'small' }) %>
         <span><%= publication.author.firstName %> <%= publication.author.lastName %></span>
       </a>
 

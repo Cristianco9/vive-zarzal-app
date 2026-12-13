@@ -233,3 +233,7 @@ src/public/uploads/*
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,macos,linux,node
 
+
+src/public/uploads/*
+!src/public/uploads/.gitkeep
+*.sql

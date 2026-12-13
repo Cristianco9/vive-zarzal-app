@@ -7,12 +7,16 @@ import {
 import { firstError, profileSchema } from '../schemas/index.js';
 import { httpError } from '../utils/httpError.js';
 import { sendVerificationEmail } from '../utils/emailVerification.js';
+import {
+  deleteStoredImage,
+  saveUploadedImage,
+} from '../middlewares/upload.js';
 import { getOrCreateNotificationPreference } from '../utils/notificationService.js';
 import { EMAIL_INTERVAL_OPTIONS } from './notificationPreferenceController.js';
 
 export const showProfile = async (req, res) => {
   const user = await User.findByPk(req.params.id, {
-    attributes: ['id', 'firstName', 'lastName', 'username', 'email', 'bio', 'createdAt'],
+    attributes: ['id', 'firstName', 'lastName', 'username', 'email', 'bio', 'avatarUrl', 'createdAt'],
     include: [
       {
         model: Role,
@@ -123,4 +127,47 @@ export const updateProfile = async (req, res) => {
   return res.redirect(
     `/users/${req.currentUser.id}?success=${encodeURIComponent(message)}`
   );
+};
+
+const redirectToEditProfile = (res, type, message) =>
+  res.redirect(`/profile/edit?${type}=${encodeURIComponent(message)}`);
+
+export const updateAvatar = async (req, res) => {
+  if (!req.file) {
+    return redirectToEditProfile(
+      res,
+      'error',
+      'Selecciona una imagen para tu foto de perfil.'
+    );
+  }
+
+  const previousAvatar = req.currentUser.avatarUrl;
+  const newAvatar = await saveUploadedImage(req.file);
+
+  try {
+    await req.currentUser.update({ avatarUrl: newAvatar });
+  } catch (err) {
+    // Si no se pudo guardar en la base de datos, no dejar el archivo huérfano.
+    await deleteStoredImage(newAvatar);
+    throw err;
+  }
+
+  if (previousAvatar) {
+    await deleteStoredImage(previousAvatar);
+  }
+
+  return redirectToEditProfile(res, 'success', 'Foto de perfil actualizada.');
+};
+
+export const removeAvatar = async (req, res) => {
+  const previousAvatar = req.currentUser.avatarUrl;
+
+  if (!previousAvatar) {
+    return redirectToEditProfile(res, 'error', 'Todavía no tienes foto de perfil.');
+  }
+
+  await req.currentUser.update({ avatarUrl: null });
+  await deleteStoredImage(previousAvatar);
+
+  return redirectToEditProfile(res, 'success', 'Foto de perfil eliminada.');
 };

@@ -5,6 +5,47 @@
     <h1>Editar perfil</h1>
   </div>
 
+  <section class="card-form avatar-editor" aria-labelledby="avatar-title">
+    <h2 id="avatar-title">Foto de perfil</h2>
+
+    <div class="avatar-editor-body">
+      <%- include('partials/avatar', {
+        user: currentUser,
+        size: 'large',
+        initials: 2,
+        alt: 'Tu foto de perfil actual'
+      }) %>
+
+      <div class="avatar-editor-controls">
+        <form
+          action="<%= csrfUrl('/profile/avatar') %>"
+          method="post"
+          enctype="multipart/form-data"
+          class="form"
+        >
+          <div class="form-group">
+            <label for="avatar"><%= currentUser.avatarUrl ? 'Cambiar foto' : 'Elige una imagen' %></label>
+            <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required>
+            <small class="help">JPG, PNG o WEBP, máximo 2 MB. Se muestra recortada en círculo.</small>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-small">Subir foto</button>
+            <% if (currentUser.avatarUrl) { %>
+              <button type="submit" form="avatar-remove-form" class="btn btn-danger btn-small">Quitar foto</button>
+            <% } %>
+          </div>
+        </form>
+
+        <% if (currentUser.avatarUrl) { %>
+          <form id="avatar-remove-form" action="/profile/avatar/delete" method="post" hidden>
+            <%- csrfField() %>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
   <form action="/profile/edit" method="post" class="form card-form">
     <%- csrfField() %>
     <div class="form-row">

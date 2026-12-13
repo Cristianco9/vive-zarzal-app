@@ -33,7 +33,7 @@
 
       <div class="detail-author">
         <a href="/users/<%= publication.author.id %>" class="author">
-          <span class="avatar"><%= publication.author.firstName.charAt(0) %></span>
+          <%- include('partials/avatar', { user: publication.author }) %>
           <span>
             <strong><%= publication.author.firstName %> <%= publication.author.lastName %></strong>
             <small>@<%= publication.author.username %></small>
@@ -166,7 +166,7 @@
       <article class="comment">
         <div class="comment-head">
           <a href="/users/<%= comment.author.id %>" class="author">
-            <span class="avatar avatar-small"><%= comment.author.firstName.charAt(0) %></span>
+            <%- include('partials/avatar', { user: comment.author, size: 'small' }) %>
             <span><strong><%= comment.author.firstName %> <%= comment.author.lastName %></strong> <small>@<%= comment.author.username %></small></span>
           </a>
           <time datetime="<%= comment.createdAt %>"><%= formatDate(comment.createdAt) %></time>
