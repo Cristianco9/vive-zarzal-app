@@ -14,7 +14,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="/">
-        <span class="brand-mark">🍲</span>
+        <span class="brand-mark" aria-hidden="true">🍲</span>
         <span>Vive Zarzal</span>
       </a>
 
@@ -29,7 +29,7 @@
         <% const canAdmin = can('categories:manage') || can('tags:manage') || can('reports:manage') || can('documents:verify') || can('roles:manage') || isAdmin; %>
         <% if (canAdmin) { %>
           <details class="nav-dropdown">
-            <summary class="nav-dropdown-toggle <%= path.startsWith('/admin') ? 'active' : '' %>">Administración ▾</summary>
+            <summary class="nav-dropdown-toggle <%= path.startsWith('/admin') ? 'active' : '' %>">Administración <span aria-hidden="true">▾</span></summary>
             <div class="nav-dropdown-menu">
               <% if (isAdmin) { %>
                 <a href="/admin/metrics" class="<%= path.startsWith('/admin/metrics') ? 'active' : '' %>">Métricas</a>
@@ -88,6 +88,16 @@
     document.addEventListener('click', (event) => {
       document.querySelectorAll('.nav-dropdown[open]').forEach((menu) => {
         if (!menu.contains(event.target)) menu.removeAttribute('open');
+      });
+    });
+
+    // Cierra el menú con la tecla Escape y devuelve el foco al botón.
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      document.querySelectorAll('.nav-dropdown[open]').forEach((menu) => {
+        menu.removeAttribute('open');
+        const toggle = menu.querySelector('summary');
+        if (toggle) toggle.focus();
       });
     });
   </script>

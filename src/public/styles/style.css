@@ -296,6 +296,12 @@ p {
   font-weight: 600;
 }
 
+.alert-icon {
+  display: inline-block;
+  margin-right: 0.5rem;
+  font-weight: 700;
+}
+
 .alert-success {
   background: var(--success-soft);
   border-color: #c9e2bd;
@@ -443,6 +449,23 @@ p {
   left: 0.85rem;
   background: rgba(51, 37, 28, 0.82);
   color: #fff;
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.badge-tag {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.badge-tag:hover {
+  background: var(--primary-soft);
+  text-decoration: none;
 }
 
 .badge-category {
@@ -838,7 +861,34 @@ p {
 }
 
 .comment-actions {
-  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.comment-edit summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.comment-edit summary::-webkit-details-marker {
+  display: none;
+}
+
+.comment-edit[open] {
+  flex-basis: 100%;
+}
+
+.comment-edit-form {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.comment-edit-form .form-actions {
+  padding-top: 0;
 }
 
 /* Profile */
@@ -947,6 +997,20 @@ p {
   .main-nav {
     order: 3;
     flex-basis: 100%;
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  /* El menú de administración se despliega en línea para no salirse de la pantalla */
+  .nav-dropdown[open] {
+    flex-basis: 100%;
+  }
+
+  .nav-dropdown-menu {
+    position: static;
+    min-width: 0;
+    margin-top: 0.4rem;
+    box-shadow: none;
   }
 
   .form-row {
