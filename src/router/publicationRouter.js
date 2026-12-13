@@ -11,7 +11,7 @@ import {
   showEdit,
   update,
 } from '../controllers/publicationController.js';
-import { requireAuth } from '../middlewares/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../middlewares/auth.js';
 import { uploadPublicationImage } from '../middlewares/upload.js';
 
 export const publicationRouter = Router();
@@ -21,10 +21,10 @@ publicationRouter.get('/categories/:slug', listByCategory);
 publicationRouter.get('/tags/:slug', listByTag);
 publicationRouter.get('/favorites', requireAuth, listFavorites);
 
-publicationRouter.get('/publications/new', requireAuth, showCreate);
+publicationRouter.get('/publications/new', requireVerifiedEmail, showCreate);
 publicationRouter.post(
   '/publications',
-  requireAuth,
+  requireVerifiedEmail,
   uploadPublicationImage,
   create
 );

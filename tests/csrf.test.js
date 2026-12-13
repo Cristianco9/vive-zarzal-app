@@ -105,6 +105,7 @@ const registerAndLogin = async (browser) => {
     _csrf: register.token,
   });
   assert.equal(created.status, 302);
+  await User.update({ emailVerifiedAt: new Date() }, { where: { username: account.username } });
 
   const login = await openPage(browser, '/login');
   const logged = await browser.post('/login', {

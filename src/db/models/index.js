@@ -5,6 +5,7 @@ import { Comment } from './comment.js';
 import { Country } from './country.js';
 import { Department } from './department.js';
 import { DocumentType } from './documentType.js';
+import { EmailVerificationToken } from './emailVerificationToken.js';
 import { Favorite } from './favorite.js';
 import { Like } from './like.js';
 import { Notification } from './notification.js';
@@ -328,6 +329,13 @@ export function setupAssociations() {
     foreignKey: 'actorId',
     as: 'actor',
   });
+  
+  User.hasMany(EmailVerificationToken, {
+    foreignKey: 'userId',
+    as: 'emailVerificationTokens',
+    onDelete: 'CASCADE',
+  });
+  EmailVerificationToken.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
   initialized = true;
 }
@@ -357,4 +365,5 @@ export {
   UserAddress,
   UserDocument,
   UserRole,
+  EmailVerificationToken,
 };

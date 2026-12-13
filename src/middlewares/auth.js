@@ -38,7 +38,7 @@ export const loadCurrentUser = async (req, res, next) => {
   try {
     const payload = verifyToken(token);
     const user = await User.findByPk(payload.id, {
-      attributes: ['id', 'firstName', 'lastName', 'username', 'email', 'bio'],
+      attributes: ['id', 'firstName', 'lastName', 'username', 'email', 'bio', 'emailVerifiedAt'],
       include: [
         {
           model: Role,
@@ -97,4 +97,16 @@ export const requirePermission = (slug) => (req, res, next) =>
       return next();
     }
     return next(httpError(403, FORBIDDEN_MESSAGE));
+  });
+
+  // Deja pasar solo a quien tenga sesión y el correo verificado.
+// Sin sesión responde como requireAuth; sin verificar, vuelve al inicio con un aviso.
+export const requireVerifiedEmail = (req, res, next) =>
+  requireAuth(req, res, () => {
+    if (req.currentUser.emailVerifiedAt) {
+      return next();
+    }
+    return res.redirect(
+      `/?error=${encodeURIComponent('Verifica tu correo para poder publicar.')}`
+    );
   });

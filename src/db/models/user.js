@@ -36,6 +36,11 @@ export const User = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    emailVerifiedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'email_verified_at',
+    },
   },
   {
     tableName: 'users',

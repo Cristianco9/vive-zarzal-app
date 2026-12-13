@@ -6,6 +6,7 @@ import {
 } from './publicationController.js';
 import { firstError, profileSchema } from '../schemas/index.js';
 import { httpError } from '../utils/httpError.js';
+import { sendVerificationEmail } from '../utils/emailVerification.js';
 import { getOrCreateNotificationPreference } from '../utils/notificationService.js';
 import { EMAIL_INTERVAL_OPTIONS } from './notificationPreferenceController.js';
 
@@ -96,14 +97,30 @@ export const updateProfile = async (req, res) => {
     });
   }
 
+  const emailChanged = value.email !== req.currentUser.email;
+
   await req.currentUser.update({
     firstName: value.firstName,
     lastName: value.lastName,
     email: value.email,
     bio: value.bio || null,
+    ...(emailChanged ? { emailVerifiedAt: null } : {}),
   });
 
+  if (emailChanged) {
+    try {
+      await sendVerificationEmail(req.currentUser);
+    } catch (err) {
+      // Si el correo falla, el cambio igual queda guardado
+      console.error('Error al enviar la verificación de correo:', err);
+    }
+  }
+
+  const message = emailChanged
+    ? 'Perfil actualizado. Te enviamos un enlace para verificar tu nuevo correo.'
+    : 'Perfil actualizado.';
+
   return res.redirect(
-    `/users/${req.currentUser.id}?success=${encodeURIComponent('Perfil actualizado.')}`
+    `/users/${req.currentUser.id}?success=${encodeURIComponent(message)}`
   );
 };
