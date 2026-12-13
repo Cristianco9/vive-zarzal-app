@@ -26,7 +26,7 @@ Documento de continuidad para el equipo que retoma el desarrollo de **Vive Zarza
 
 ### Base de datos
 
-* 24 tablas de dominio más `SequelizeMeta`.
+* 25 tablas de dominio más `SequelizeMeta`.
 * Migraciones reproducibles en `src/db/migrations/`.
 * Modelos y asociaciones en `src/db/models/`.
 * Seeders idempotentes en `src/db/seeders/`.

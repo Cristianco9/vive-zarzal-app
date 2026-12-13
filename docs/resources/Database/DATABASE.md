@@ -1,6 +1,6 @@
 # Catálogo de base de datos
 
-El proyecto usa PostgreSQL y Sequelize 6. El esquema tiene **24 tablas de dominio** y la tabla técnica `SequelizeMeta`, que registra las migraciones aplicadas.
+El proyecto usa PostgreSQL y Sequelize 6. El esquema tiene **25 tablas de dominio** y la tabla técnica `SequelizeMeta`, que registra las migraciones aplicadas.
 
 ## Convenciones
 
