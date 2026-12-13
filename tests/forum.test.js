@@ -13,6 +13,7 @@ import {
   User,
 } from '../src/db/models/index.js';
 import { deleteStoredImage } from '../src/middlewares/upload.js';
+import { csrfHeaders } from './helpers/csrf.js';
 
 let server;
 let baseUrl;
@@ -46,9 +47,9 @@ const createClient = () => {
     async fetch(path, options = {}) {
       const headers = new Headers(options.headers || {});
 
-      if (cookie) {
-        headers.set('cookie', cookie);
-      }
+      const csrf = csrfHeaders(cookie);
+      headers.set('cookie', csrf.cookie);
+      headers.set('x-csrf-token', csrf['x-csrf-token']);
 
       const response = await fetch(`${baseUrl}${path}`, {
         ...options,

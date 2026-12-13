@@ -18,6 +18,7 @@
   </div>
 
   <form class="search-form" action="/categories/<%= category.slug %>" method="GET" role="search">
+    <%- csrfField() %>
     <input
       type="search"
       name="q"

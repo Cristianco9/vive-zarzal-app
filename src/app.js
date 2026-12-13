@@ -8,10 +8,15 @@ import { setupAssociations } from './db/models/index.js';
 import { loadCurrentUser } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import routes from './router/index.js';
+import { csrfProtection } from './middlewares/csrf.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
+
+if (config.trustProxyHops > 0) {
+  app.set('trust proxy', config.trustProxyHops);
+}
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -24,6 +29,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 setupAssociations();
 
 app.use(loadCurrentUser);
+app.use(csrfProtection);
 app.use(routes);
 
 app.use(notFoundHandler);

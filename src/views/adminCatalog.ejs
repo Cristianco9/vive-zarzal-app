@@ -15,6 +15,7 @@
   </nav>
 
   <form class="form card-form admin-create" action="<%= basePath %>" method="post">
+    <%- csrfField() %>
     <h2>Nueva <%= label.singular %></h2>
 
     <div class="form-group">
@@ -59,6 +60,7 @@
               class="inline-form"
               onsubmit="return confirm('¿Eliminar esta <%= label.singular %>?<%= hasDescription ? '' : ' Se quitará de las publicaciones que la usen.' %>');"
             >
+              <%- csrfField() %>
               <button type="submit" class="btn btn-outline btn-small">Eliminar</button>
             </form>
           </div>
@@ -67,6 +69,7 @@
         <details class="admin-edit">
           <summary class="btn btn-ghost btn-small">Editar</summary>
           <form class="admin-edit-form" action="<%= basePath %>/<%= item.id %>/edit" method="post">
+            <%- csrfField() %>
             <div class="form-group">
               <label for="name-<%= item.id %>">Nombre</label>
               <input

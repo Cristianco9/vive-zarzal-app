@@ -37,6 +37,7 @@
 
     <% if (typeof currentUser !== 'undefined' && currentUser) { %>
       <form action="/publications/<%= publication.id %>/favorite" method="post" class="inline-form">
+        <%- csrfField() %>
         <button
           type="submit"
           class="btn btn-small <%= publication.favoritedByCurrentUser ? 'btn-primary' : 'btn-outline' %>"

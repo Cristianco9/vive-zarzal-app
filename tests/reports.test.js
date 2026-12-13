@@ -9,6 +9,7 @@ import {
   Report,
   User,
 } from '../src/db/models/index.js';
+import { csrfHeaders } from './helpers/csrf.js';
 
 let server;
 let baseUrl;
@@ -44,9 +45,9 @@ const createClient = () => {
         'content-type': 'application/x-www-form-urlencoded',
       });
 
-      if (cookie) {
-        headers.set('cookie', cookie);
-      }
+      const csrf = csrfHeaders(cookie);
+      headers.set('cookie', csrf.cookie);
+      headers.set('x-csrf-token', csrf['x-csrf-token']);
 
       const response = await fetch(`${baseUrl}${path}`, {
         method: 'POST',

@@ -1,6 +1,7 @@
 'use strict';
 
 const { QueryTypes } = require('sequelize');
+const { shouldSeedDemo } = require('../seedMode.cjs');
 
 const locationsData = [
   {
@@ -373,6 +374,13 @@ const select = (queryInterface, sql, replacements = {}) =>
 
 module.exports = {
   async up(queryInterface) {
+    if (!shouldSeedDemo()) {
+      console.log(
+        'Omitido en producción: ubicaciones de ejemplo (usa SEED_DEMO=true para forzarlo).'
+      );
+      return;
+    }
+
     const now = new Date();
 
     for (const countryData of locationsData) {

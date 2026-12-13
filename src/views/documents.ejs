@@ -49,6 +49,7 @@
               class="inline-form"
               onsubmit="return confirm('¿Eliminar este documento?');"
             >
+              <%- csrfField() %>
               <button type="submit" class="btn btn-danger btn-small">Eliminar</button>
             </form>
           </div>
@@ -62,6 +63,7 @@
   </div>
 
   <form action="/profile/documents" method="post" class="form card-form">
+    <%- csrfField() %>
     <div class="form-group">
       <label for="documentTypeId">Tipo de documento</label>
       <select id="documentTypeId" name="documentTypeId" required>

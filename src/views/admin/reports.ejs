@@ -109,9 +109,11 @@
 
         <% if (report.status === 'pending') { %>
           <form action="/admin/reports/<%= report.id %>/approve" method="post" class="inline-form">
+            <%- csrfField() %>
             <button type="submit" class="btn btn-primary btn-small">Aprobar y ocultar</button>
           </form>
           <form action="/admin/reports/<%= report.id %>/dismiss" method="post" class="inline-form">
+            <%- csrfField() %>
             <button type="submit" class="btn btn-outline btn-small">Descartar</button>
           </form>
         <% } %>

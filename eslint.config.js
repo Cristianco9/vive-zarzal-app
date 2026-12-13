@@ -1,9 +1,14 @@
 export default [
   {
-    ignores: ['node_modules/**', 'src/public/uploads/**'],
+    ignores: [
+      'node_modules/**',
+      'src/public/uploads/**',
+      'playwright-report/**',
+      'test-results/**',
+    ],
   },
   {
-    files: ['src/**/*.js', 'tests/**/*.js'],
+    files: ['src/**/*.js', 'tests/**/*.js', 'e2e/**/*.js', 'playwright.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
@@ -13,6 +18,7 @@ export default [
         Buffer: 'readonly',
         URL: 'readonly',
         setTimeout: 'readonly',
+        setInterval: 'readonly',
         document: 'readonly',
         window: 'readonly',
         fetch: 'readonly',

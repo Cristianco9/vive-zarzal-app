@@ -13,6 +13,7 @@ import {
 } from '../src/middlewares/auth.js';
 import { errorHandler } from '../src/middlewares/errorHandler.js';
 import { signToken } from '../src/utils/auth.js';
+import { csrfProtection } from '../src/middlewares/csrf.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -37,6 +38,7 @@ const buildTestApp = () => {
   testApp.set('views', path.join(__dirname, '../src/views'));
   testApp.use(cookieParser());
   testApp.use(loadCurrentUser);
+  testApp.use(csrfProtection);
 
   testApp.get('/solo-admin', requireRole('admin'), (req, res) => {
     res.send('ok');

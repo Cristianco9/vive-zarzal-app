@@ -11,6 +11,7 @@ import {
   User,
 } from '../src/db/models/index.js';
 import { signToken } from '../src/utils/auth.js';
+import { csrfHeaders } from './helpers/csrf.js';
 
 const suffix = Date.now().toString().slice(-9);
 
@@ -34,7 +35,7 @@ const post = (route, data = {}, as) =>
     method: 'POST',
     headers: {
       'content-type': 'application/x-www-form-urlencoded',
-      ...(as ? { cookie: cookies[as] } : {}),
+      ...csrfHeaders(as ? cookies[as] : ''),
     },
     body: new URLSearchParams(data).toString(),
     redirect: 'manual',

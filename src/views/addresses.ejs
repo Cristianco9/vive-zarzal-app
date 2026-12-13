@@ -43,10 +43,12 @@
             <a class="btn btn-small btn-outline" href="/profile/addresses/<%= address.id %>/edit">Editar</a>
             <% if (!address.isPrimary) { %>
               <form action="/profile/addresses/<%= address.id %>/primary" method="post" class="inline-form">
+                <%- csrfField() %>
                 <button type="submit" class="btn btn-small btn-outline">Hacer principal</button>
               </form>
             <% } %>
             <form action="/profile/addresses/<%= address.id %>/delete" method="post" class="inline-form">
+              <%- csrfField() %>
               <button type="submit" class="btn btn-small btn-outline">Eliminar</button>
             </form>
           </div>

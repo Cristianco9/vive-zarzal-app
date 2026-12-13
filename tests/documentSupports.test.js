@@ -10,6 +10,7 @@ import {
   MAX_SUPPORT_SIZE,
   SUPPORTS_DIR,
 } from '../src/middlewares/uploadSupport.js';
+import { csrfHeaders } from './helpers/csrf.js';
 
 let server;
 let baseUrl;
@@ -62,9 +63,9 @@ const createClient = () => {
   const request = async (method, requestPath, { data, body } = {}) => {
     const headers = new Headers();
 
-    if (cookie) {
-      headers.set('cookie', cookie);
-    }
+    const csrf = csrfHeaders(cookie);
+    headers.set('cookie', csrf.cookie);
+    headers.set('x-csrf-token', csrf['x-csrf-token']);
 
     let payload = body;
 

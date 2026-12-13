@@ -7,6 +7,8 @@ import {
 import { firstError, profileSchema } from '../schemas/index.js';
 import { httpError } from '../utils/httpError.js';
 import { sendVerificationEmail } from '../utils/emailVerification.js';
+import { getOrCreateNotificationPreference } from '../utils/notificationService.js';
+import { EMAIL_INTERVAL_OPTIONS } from './notificationPreferenceController.js';
 
 export const showProfile = async (req, res) => {
   const user = await User.findByPk(req.params.id, {
@@ -31,8 +33,6 @@ export const showProfile = async (req, res) => {
     order: [['createdAt', 'DESC']],
   });
 
-  // Solo se publica si la persona tiene algún documento verificado,
-  // nunca el número ni el tipo.
   const isVerifiedUser =
     (await UserDocument.count({
       where: { userId: user.id, isVerified: true },
@@ -46,10 +46,16 @@ export const showProfile = async (req, res) => {
   });
 };
 
-export const showEditProfile = (req, res) => {
+export const showEditProfile = async (req, res) => {
+  const notificationPreference = await getOrCreateNotificationPreference(
+    req.currentUser.id
+  );
+
   return res.render('editProfile', {
     title: 'Editar perfil',
     values: req.currentUser,
+    notificationPreference,
+    emailIntervalOptions: EMAIL_INTERVAL_OPTIONS,
   });
 };
 
@@ -59,10 +65,15 @@ export const updateProfile = async (req, res) => {
   });
 
   if (error) {
+    const notificationPreference = await getOrCreateNotificationPreference(
+      req.currentUser.id
+    );
     return res.status(400).render('editProfile', {
       title: 'Editar perfil',
       error: firstError(error),
       values: { ...req.currentUser.get({ plain: true }), ...req.body },
+      notificationPreference,
+      emailIntervalOptions: EMAIL_INTERVAL_OPTIONS,
     });
   }
 
@@ -74,10 +85,15 @@ export const updateProfile = async (req, res) => {
   });
 
   if (emailOwner) {
+    const notificationPreference = await getOrCreateNotificationPreference(
+      req.currentUser.id
+    );
     return res.status(409).render('editProfile', {
       title: 'Editar perfil',
       error: 'El correo ya está registrado por otra cuenta.',
       values: { ...req.currentUser.get({ plain: true }), ...req.body },
+      notificationPreference,
+      emailIntervalOptions: EMAIL_INTERVAL_OPTIONS,
     });
   }
 

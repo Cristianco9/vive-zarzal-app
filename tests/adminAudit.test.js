@@ -13,6 +13,7 @@ import {
   UserDocument,
 } from '../src/db/models/index.js';
 import { signToken } from '../src/utils/auth.js';
+import './helpers/csrfFetch.js';
 
 const suffix = Date.now().toString().slice(-9);
 

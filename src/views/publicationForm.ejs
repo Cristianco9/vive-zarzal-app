@@ -7,10 +7,11 @@
 
   <form
     class="form card-form"
-    action="<%= mode === 'create' ? '/publications' : '/publications/' + values.id + '/edit' %>"
+    action="<%= csrfUrl(mode === 'create' ? '/publications' : '/publications/' + values.id + '/edit') %>"
     method="post"
     enctype="multipart/form-data"
   >
+    <%- csrfField() %>
     <div class="form-group">
       <label for="type">Tipo de publicación</label>
       <select id="type" name="type" required>

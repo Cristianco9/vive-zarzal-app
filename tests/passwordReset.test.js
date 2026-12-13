@@ -5,6 +5,7 @@ import { sequelize } from '../src/libraries/DBConnection.js';
 import { PasswordResetToken, Role, User } from '../src/db/models/index.js';
 import { hashPassword } from '../src/utils/auth.js';
 import { setTransport } from '../src/utils/mailer.js';
+import './helpers/csrfFetch.js';
 
 const suffix = Date.now().toString().slice(-9);
 const OLD_PASSWORD = 'ClaveVieja123';

@@ -324,6 +324,37 @@ El registro asigna automáticamente el rol `member`. Los roles del usuario auten
 
 Los seeders son idempotentes: se pueden ejecutar varias veces sin duplicar los catálogos.
 
+### Seeders y producción
+
+Los seeders se dividen en dos grupos. Los **esenciales** son datos que la aplicación necesita para funcionar y son seguros en producción. Los **de ejemplo** (llevan `-demo-` en el nombre) son datos para desarrollo y pruebas, y no se cargan en producción.
+
+| Seeder | Qué siembra | Grupo | En producción |
+| --- | --- | --- | --- |
+| `...-categories.cjs` | 7 categorías base (solo si la tabla está vacía) | Esencial | Se ejecuta |
+| `...-roles-and-permissions.cjs` | Roles `admin`, `moderator` y `member`, 14 permisos y sus relaciones | Esencial | Se ejecuta |
+| `...-document-types.cjs` | 6 tipos de documento (CC, CE, PA, TI, PPT, NIT) | Esencial | Se ejecuta |
+| `...-demo-locations.cjs` | Colombia, sus departamentos y ciudades principales | Ejemplo | Se omite |
+| `...-demo-tags.cjs` | 8 etiquetas de ejemplo | Ejemplo | Se omite |
+
+`npm run seeds:run` decide según `NODE_ENV`:
+
+- Con `NODE_ENV=production` solo se ejecutan los esenciales, y los de ejemplo avisan que fueron omitidos.
+- Con cualquier otro valor (o sin definirlo) se ejecutan todos.
+- `SEED_DEMO=true` fuerza los de ejemplo aunque `NODE_ENV` sea `production` (por ejemplo, en un entorno de demostración).
+
+```bash
+# Linux / macOS
+NODE_ENV=production npm run seeds:run
+
+# PowerShell
+$env:NODE_ENV="production"; npm run seeds:run
+```
+
+Para marcar un seeder nuevo como de ejemplo, incluye `-demo-` en el nombre del archivo y, al inicio de `up`, usa la guarda `shouldSeedDemo()` de `src/db/seedMode.cjs`. Los esenciales no la usan. `tests/seeders.test.js` comprueba esa regla.
+
+> En producción no hay ubicaciones sembradas, y las direcciones de usuario las necesitan. Antes de habilitar esa función hay que cargar el catálogo real de ciudades o usar `SEED_DEMO=true`.
+
+
 ## Pruebas
 
 Las pruebas cubren los flujos funcionales y la estructura de la base de datos:
@@ -390,6 +421,38 @@ El detalle de pendientes y la guía de continuidad están en [`docs/HANDOFF.md`]
 
 * [`docs/DATABASE.md`](docs/DATABASE.md): catálogo de tablas, relaciones, convenciones y cómo extender el esquema.
 * [`docs/HANDOFF.md`](docs/HANDOFF.md): estado actual, arquitectura, pendientes y checklist para el equipo entrante.
+
+## Pruebas end-to-end (Playwright)
+
+Las pruebas de `e2e/` abren la aplicación en un navegador real (Chromium) y
+recorren los flujos principales: registro e inicio de sesión, publicaciones
+(plato, receta y etiquetas), interacciones (me gusta, favoritos, calificación y
+comentarios), perfil, portada y búsqueda, reportes y panel de administración.
+
+### Requisitos
+
+- PostgreSQL en marcha (`docker compose up -d`) con migraciones y seeders
+  aplicados (`npm run test:setup`).
+- Navegador de Playwright, solo la primera vez: `npm run test:e2e:install`.
+
+### Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run test:e2e` | Ejecuta todas las pruebas en modo headless |
+| `npm run test:e2e:ui` | Abre el modo interactivo de Playwright |
+| `npx playwright test e2e/auth.spec.js` | Ejecuta un solo archivo |
+| `npx playwright show-report` | Abre el reporte HTML de la última corrida |
+
+### Cómo funciona
+
+- Playwright levanta la aplicación solo (`node src/app.js`) en el puerto 3399,
+  para no chocar con `npm run dev`. Usa la base de datos del `.env`.
+- Cada prueba crea sus propios usuarios, con nombre `e2e...`. Al terminar
+  la corrida, `e2e/global-teardown.js` borra esos usuarios y todo lo que crearon.
+- Las pruebas se ejecutan de una en una porque comparten la base de datos.
+- Si una prueba falla, `test-results/` guarda captura y traza para revisarla.
+
 
 ## Licencia
 

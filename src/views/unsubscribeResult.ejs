@@ -1,0 +1,33 @@
+<%- include('partials/header') %>
+
+<main class="container form-page">
+  <div class="card-form" style="text-align: center; padding: 2rem 1.5rem;">
+    <% if (valid) { %>
+      <h1>Notificaciones por correo desactivadas</h1>
+      <p class="muted" style="max-width: 46ch; margin: 0.75rem auto 1.5rem;">
+        <% if (recipient?.email) { %>
+          Ya no enviaremos avisos de actividad al correo <strong><%= recipient.email %></strong>.
+        <% } else { %>
+          Tu suscripción a los avisos por correo ha sido desactivada.
+        <% } %>
+        Seguirás viendo tus notificaciones dentro de Vive Zarzal.
+      </p>
+      <div class="form-actions" style="justify-content: center;">
+        <a href="/" class="btn btn-primary">Volver al inicio</a>
+        <% if (currentUser) { %>
+          <a href="/profile/edit#notificaciones" class="btn btn-outline">Administrar preferencias</a>
+        <% } %>
+      </div>
+    <% } else { %>
+      <h1>Enlace de baja no válido</h1>
+      <p class="muted" style="max-width: 46ch; margin: 0.75rem auto 1.5rem;">
+        El enlace para darse de baja está incompleto o ya no es válido. Puedes cambiar tus preferencias directamente desde tu perfil.
+      </p>
+      <div class="form-actions" style="justify-content: center;">
+        <a href="/" class="btn btn-primary">Ir al inicio</a>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
