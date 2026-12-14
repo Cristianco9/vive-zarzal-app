@@ -10,9 +10,12 @@
 
 <main class="container section">
   <section class="profile-header">
-    <span class="avatar avatar-large">
-      <%= profileUser.firstName.charAt(0) %><%= profileUser.lastName.charAt(0) %>
-    </span>
+    <%- include('partials/avatar', {
+      user: profileUser,
+      size: 'large',
+      initials: 2,
+      alt: `Foto de perfil de ${profileUser.firstName} ${profileUser.lastName}`
+    }) %>
 
     <div class="profile-info">
       <h1>

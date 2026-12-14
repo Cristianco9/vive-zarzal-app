@@ -36,6 +36,11 @@ export const User = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    avatarUrl: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+      field: 'avatar_url',
+    },
     emailVerifiedAt: {
       type: DataTypes.DATE,
       allowNull: true,
