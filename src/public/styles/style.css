@@ -1248,3 +1248,32 @@ p {
     transform: none;
   }
 }
+
+
+/* Checkboxes limpios dentro de form-group y tarjetas de direcciones */
+.form-group input[type="checkbox"],
+.form-group input[type="radio"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.address-item {
+  background: var(--surface, #fffdfa) !important;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12)) !important;
+  border-radius: var(--radius, 0.85rem) !important;
+  padding: 1.15rem 1.35rem !important;
+  box-shadow: 0 2px 8px rgba(32, 24, 16, 0.04);
+}
