@@ -39,19 +39,24 @@ export const profileSchema = Joi.object({
   bio: Joi.string().allow('').max(500).optional(),
 });
 
+const capitalizeFirst = (val) =>
+  typeof val === "string" && val.length > 0
+    ? val.charAt(0).toLocaleUpperCase("es-CO") + val.slice(1)
+    : val;
+
 export const publicationSchema = Joi.object({
   type: Joi.string().valid('dish', 'recipe').required(),
-  title: Joi.string().trim().min(3).max(150).required(),
-  description: Joi.string().trim().min(10).max(2000).required(),
+  title: Joi.string().trim().min(3).max(150).custom(capitalizeFirst).required(),
+  description: Joi.string().trim().min(10).max(2000).custom(capitalizeFirst).required(),
   categoryId: Joi.number().integer().positive().required(),
   ingredients: Joi.when('type', {
     is: 'recipe',
-    then: Joi.string().trim().min(3).max(3000).required(),
+    then: Joi.string().trim().min(3).max(3000).custom(capitalizeFirst).required(),
     otherwise: Joi.string().allow('').max(3000).optional(),
   }),
   instructions: Joi.when('type', {
     is: 'recipe',
-    then: Joi.string().trim().min(3).max(3000).required(),
+    then: Joi.string().trim().min(3).max(3000).custom(capitalizeFirst).required(),
     otherwise: Joi.string().allow('').max(3000).optional(),
   }),
   tagIds: Joi.array()

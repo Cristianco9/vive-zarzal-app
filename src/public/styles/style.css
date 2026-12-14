@@ -1288,3 +1288,57 @@ p {
 .publication-card .card-meta {
   margin-top: auto;
 }
+
+/* Sticky footer para vistas con poco contenido */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+body > main {
+  flex: 1 0 auto;
+}
+
+/* Pestañas y tarjetas del panel de administración */
+.admin-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-subnav a {
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.admin-subnav a:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.admin-subnav a.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.admin-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  box-shadow: 0 4px 16px rgba(32, 24, 16, 0.05);
+}
+
+.report-card {
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(32, 24, 16, 0.04);
+}

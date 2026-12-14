@@ -120,4 +120,24 @@
   </form>
 </main>
 
+<script>
+(function () {
+  const fields = ["title", "description", "ingredients", "instructions"];
+  fields.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", () => {
+      const v = el.value;
+      const match = v.match(/^(\s*)([a-záéíóúüñ])/);
+      if (match) {
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        el.value = match[1] + match[2].toLocaleUpperCase("es-CO") + v.slice(match[0].length);
+        el.setSelectionRange(start, end);
+      }
+    });
+  });
+})();
+</script>
+
 <%- include('partials/footer') %>
