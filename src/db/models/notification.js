@@ -14,6 +14,11 @@ export const Notification = sequelize.define(
       allowNull: false,
       field: 'user_id',
     },
+        actorId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'actor_id',
+    },
     type: {
       type: DataTypes.STRING(50),
       allowNull: false,

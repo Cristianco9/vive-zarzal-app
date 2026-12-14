@@ -6,6 +6,7 @@
     <p class="muted">Vuelve a tu comunidad de sabores.</p>
 
     <form action="/login" method="post" class="form">
+      <%- csrfField() %>
       <input type="hidden" name="next" value="<%= next || '' %>">
 
       <div class="form-group">
@@ -30,6 +31,10 @@
           required
         >
       </div>
+
+      <p class="form-footer">
+        <a href="/forgot-password">¿Olvidaste tu contraseña?</a>
+      </p>
 
       <button type="submit" class="btn btn-primary btn-block">Entrar</button>
     </form>

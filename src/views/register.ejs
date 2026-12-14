@@ -6,6 +6,7 @@
     <p class="muted">Únete para compartir tus platos y recetas.</p>
 
     <form action="/register" method="post" class="form">
+      <%- csrfField() %>
       <div class="form-row">
         <div class="form-group">
           <label for="firstName">Nombre</label>

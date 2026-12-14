@@ -1,0 +1,55 @@
+<%- include('partials/header') %>
+
+<main class="container section">
+  <nav class="breadcrumbs" aria-label="Ruta de navegación">
+    <a href="/">Inicio</a>
+    <span>/</span>
+    <span><%= category.name %></span>
+  </nav>
+
+  <div class="section-heading">
+    <div>
+      <h1><%= category.name %></h1>
+      <% if (category.description) { %>
+        <p class="muted"><%= category.description %></p>
+      <% } %>
+    </div>
+    <span class="muted"><%= pagination.total %> <%= pagination.total === 1 ? 'publicación' : 'publicaciones' %></span>
+  </div>
+
+  <form class="search-form" action="/categories/<%= category.slug %>" method="GET" role="search">
+    <%- csrfField() %>
+    <input
+      type="search"
+      name="q"
+      value="<%= (locals.searchQuery || "") %>"
+      placeholder="Buscar en <%= category.name %>..."
+      aria-label="Buscar publicaciones en <%= category.name %>"
+    />
+    <button class="btn btn-primary" type="submit">Buscar</button>
+    <% if ((locals.searchQuery || "")) { %>
+      <a class="btn btn-outline" href="/categories/<%= category.slug %>">Limpiar</a>
+    <% } %>
+  </form>
+
+  <% if (!publications.length) { %>
+    <div class="empty-state">
+      <% if ((locals.searchQuery || "")) { %>
+        <p>No encontramos publicaciones en <%= category.name %> para "<%= (locals.searchQuery || "") %>".</p>
+        <a class="btn btn-outline" href="/categories/<%= category.slug %>">Limpiar búsqueda</a>
+      <% } else { %>
+        <p>No hay publicaciones en esta categoría todavía.</p>
+        <a class="btn btn-outline" href="/">Volver al inicio</a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="card-grid">
+      <% publications.forEach((publication) => { %>
+        <%- include('partials/publicationCard', { publication }) %>
+      <% }) %>
+    </div>
+    <%- include('partials/pagination') %>
+  <% } %>
+</main>
+
+<%- include('partials/footer') %>

@@ -27,8 +27,8 @@ El proyecto queda preparado como punto de entrada para un equipo de desarrollo q
 
 ## Estado del proyecto
 
-* Foro funcional con registro, inicio de sesión, publicaciones, interacciones, comentarios y perfiles.
-* Base de datos con **21 tablas de dominio** (más `SequelizeMeta`), migraciones y seeders reproducibles.
+* Foro funcional con registro, inicio de sesión, recuperación de contraseña, publicaciones, interacciones, comentarios y perfiles.
+* Base de datos con **22 tablas de dominio** (más `SequelizeMeta`), migraciones y seeders reproducibles.
 * Pruebas de integración y de esquema ejecutadas con `node --test`.
 * Rama de trabajo: `refactor/food-community-forum`.
 * El equipo entrante puede continuar desde `src/app.js`, `src/router/index.js` y `src/db/models/index.js`.
@@ -36,6 +36,7 @@ El proyecto queda preparado como punto de entrada para un equipo de desarrollo q
 ## Funcionalidades actuales
 
 * Registro e inicio de sesión con contraseñas cifradas y sesión mediante cookie JWT.
+* Recuperación de contraseña por correo: enlace con token de un solo uso que vence en 1 hora, respuesta idéntica exista o no el correo y envío configurable por variables de entorno.
 * Asignación automática del rol `member` a las cuentas nuevas.
 * Feed con las publicaciones más recientes.
 * Publicaciones de dos tipos:
@@ -49,6 +50,8 @@ El proyecto queda preparado como punto de entrada para un equipo de desarrollo q
 * Comentarios editables y eliminables únicamente por su autor.
 * Perfil público con las publicaciones y roles de cada usuario.
 * Edición del perfil propio (nombre, apellido, correo y biografía).
+* Documentos propios en `/profile/documents`: registro, edición y eliminación, con el número enmascarado en la lista.
+* Soporte opcional por documento (PDF, JPG o PNG, hasta 5 MB), guardado fuera de `src/public/` y visible solo para su dueño.
 * Validación de formularios con Joi y manejo centralizado de errores.
 
 ## Base preparada para nuevas funcionalidades
@@ -58,7 +61,7 @@ El esquema incluye tablas y modelos listos para que el siguiente equipo implemen
 | Área | Tablas | Siguiente paso sugerido |
 | --- | --- | --- |
 | Control de acceso | `roles`, `permissions`, `role_permissions`, `user_roles` | Middleware `requireRole`, panel de administración y asignación de roles. |
-| Identidad | `document_types`, `user_documents` | Formulario de documentos, carga de soportes y verificación. |
+| Identidad | `document_types`, `user_documents` | Verificación de documentos por un administrador (`documents:verify`). |
 | Ubicación | `countries`, `departments`, `cities`, `user_addresses` | Selectores de ubicación y direcciones del perfil. |
 | Descubrimiento | `tags`, `publication_tags`, `favorites` | Etiquetas en publicaciones, filtros y lista de favoritos. |
 | Notificaciones | `notifications` | Centro de notificaciones y envío al recibir likes, comentarios o calificaciones. |
@@ -72,8 +75,9 @@ El esquema incluye tablas y modelos listos para que el siguiente equipo implemen
 * **Sequelize 6** como ORM
 * **PostgreSQL** como base de datos
 * **JWT** y **bcryptjs** para autenticación
+* **Nodemailer** para el envío de correos de recuperación de contraseña
 * **Joi** para validación
-* **Multer** para la subida de imágenes
+* **Multer** para la subida de imágenes y de soportes de documentos
 * **Docker Compose** para levantar PostgreSQL y pgAdmin
 * **ESLint** y el runner de pruebas integrado de Node.js
 
@@ -86,18 +90,22 @@ src/
 ├── controllers/              # Autenticación, usuarios, publicaciones e interacciones
 ├── db/
 │   ├── config.cjs            # Configuración de sequelize-cli
-│   ├── migrations/           # 13 migraciones; 21 tablas de dominio
-│   ├── models/               # 21 modelos Sequelize y asociaciones
+│   ├── migrations/           # Migraciones; 22 tablas de dominio
+│   ├── models/               # 22 modelos Sequelize y asociaciones
 │   └── seeders/              # Categorías, roles, permisos, documentos, ubicaciones y etiquetas
 ├── libraries/DBConnection.js # Conexión a PostgreSQL
 ├── middlewares/              # Autenticación, errores y subida de archivos
 ├── public/                   # CSS, JavaScript del formulario e imágenes subidas
 ├── router/                   # Rutas HTTP
 ├── schemas/index.js          # Esquemas de validación con Joi
-├── utils/                    # JWT, bcrypt y errores HTTP
+├── utils/                    # JWT, bcrypt, errores HTTP, correo (mailer.js) y tokens de recuperación (passwordReset.js)
 └── views/                    # Vistas EJS
+storage/
+└── supports/                 # Soportes de documentos (privados, no se versionan)
 tests/
 ├── forum.test.js             # Flujos funcionales del foro
+├── documentSupports.test.js  # Carga, descarga protegida y borrado de soportes
+├── passwordReset.test.js     # Recuperación de contraseña con correo simulado
 └── schema.test.js            # Tablas, catálogos y asociaciones
 docs/
 ├── DATABASE.md               # Catálogo detallado del esquema
@@ -174,6 +182,14 @@ La plantilla completa está en [`env/.envExample`](env/.envExample).
 | `AUTH_APP_JWT_SECRET_KEY` | Clave para firmar los JWT | Valor de desarrollo |
 | `AUTH_APP_JWT_EXPIRES_IN` | Duración del token | `24h` |
 | `UPLOAD_MAX_SIZE_MB` | Tamaño máximo de imagen | `5` |
+| `MAIL_TRANSPORT` | `json` no envía nada y deja el mensaje en memoria (desarrollo y pruebas); cualquier otro valor usa SMTP | `json` |
+| `MAIL_FROM` | Remitente de los correos | `no-reply@vivezarzal.local` |
+| `SMTP_HOST` | Servidor SMTP (solo si `MAIL_TRANSPORT` no es `json`) | Vacío |
+| `SMTP_PORT` | Puerto SMTP | `587` |
+| `SMTP_SECURE` | `true` para conexión TLS directa | `false` |
+| `SMTP_USER` / `SMTP_PASS` | Credenciales SMTP | Vacío |
+| `APP_URL` | URL base para armar el enlace de restablecimiento | `http://localhost:3377` |
+| `RESET_TOKEN_TTL_MINUTES` | Minutos de vigencia del enlace de recuperación | `60` |
 
 > El archivo `.env` está ignorado por Git. No subas secretos reales al repositorio.
 
@@ -184,6 +200,7 @@ La plantilla completa está en [`env/.envExample`](env/.envExample).
 3. Explora el feed y las categorías, y abre cualquier publicación para ver el detalle.
 4. Da me gusta, califica con estrellas y comenta.
 5. Entra a tu perfil para ver tus publicaciones, tus roles o editar tus datos.
+6. Si olvidas la contraseña, usa **¿Olvidaste tu contraseña?** en el inicio de sesión. Con `MAIL_TRANSPORT=json` no se envía ningún correo; configura las variables `SMTP_*` para enviarlos de verdad.
 
 Las imágenes subidas se guardan en `src/public/uploads/`. Ese contenido no se versiona; solo se conserva el archivo `.gitkeep`.
 
@@ -211,11 +228,35 @@ Las imágenes subidas se guardan en `src/public/uploads/`. Ese contenido no se v
 | `POST` | `/login` | Iniciar sesión | Público |
 | `GET` | `/register` | Formulario de registro | Público |
 | `POST` | `/register` | Crear cuenta | Público |
+| `GET` | `/forgot-password` | Formulario para pedir el enlace de recuperación | Público |
+| `POST` | `/forgot-password` | Enviar el enlace (misma respuesta exista o no el correo) | Público |
+| `GET` | `/reset-password?token=...` | Formulario de nueva contraseña (rechaza tokens inválidos o vencidos) | Público |
+| `POST` | `/reset-password` | Guardar la nueva contraseña e invalidar el token | Público |
 | `POST` | `/logout` | Cerrar sesión | Autenticado |
+| `GET` | `/admin/categories` | Listar categorías | Permiso `categories:manage` |
+| `POST` | `/admin/categories` | Crear categoría | Permiso `categories:manage` |
+| `POST` | `/admin/categories/:id/edit` | Editar categoría | Permiso `categories:manage` |
+| `POST` | `/admin/categories/:id/delete` | Eliminar categoría (bloqueada si tiene publicaciones) | Permiso `categories:manage` |
+| `GET` | `/admin/tags` | Listar etiquetas | Permiso `tags:manage` |
+| `POST` | `/admin/tags` | Crear etiqueta | Permiso `tags:manage` |
+| `POST` | `/admin/tags/:id/edit` | Editar etiqueta | Permiso `tags:manage` |
+| `POST` | `/admin/tags/:id/delete` | Eliminar etiqueta | Permiso `tags:manage` |
+| `POST` | `/publications/:id/report` | Reportar una publicación | Autenticado |
+| `POST` | `/comments/:id/report` | Reportar un comentario | Autenticado |
+| `GET` | `/profile/documents` | Listar mis documentos | Autenticado |
+| `POST` | `/profile/documents` | Registrar un documento | Autenticado |
+| `GET` | `/profile/documents/:id/edit` | Formulario de edición | Dueño |
+| `POST` | `/profile/documents/:id/edit` | Actualizar documento | Dueño |
+| `POST` | `/profile/documents/:id/delete` | Eliminar documento y su soporte | Dueño |
+| `POST` | `/profile/documents/:id/support` | Subir o reemplazar el soporte (multipart, PDF/JPG/PNG, máx. 5 MB) | Dueño |
+| `GET` | `/profile/documents/:id/support` | Descargar el soporte | Dueño |
+| `GET` | `/api/countries` | Países (JSON `[{ id, name }]`) | Público |
+| `GET` | `/api/countries/:id/departments` | Departamentos de un país (JSON) | Público |
+| `GET` | `/api/departments/:id/cities` | Ciudades de un departamento (JSON) | Público |
 
 ## Modelo de datos
 
-El dominio tiene **21 tablas** (además de `SequelizeMeta`):
+El dominio tiene **22 tablas** (además de `SequelizeMeta`):
 
 **Núcleo del foro**
 
@@ -237,6 +278,7 @@ El dominio tiene **21 tablas** (además de `SequelizeMeta`):
 
 * **document_types**: catálogo de tipos de documento.
 * **user_documents**: documentos asociados a un usuario, con estado de verificación.
+* **password_reset_tokens**: tokens de recuperación de contraseña. Guarda solo el hash del token (`token_hash`), su vencimiento (`expires_at`) y cuándo se usó (`used_at`).
 
 **Ubicación**
 
@@ -256,7 +298,7 @@ El dominio tiene **21 tablas** (además de `SequelizeMeta`):
 * **notifications**: notificaciones por usuario, con estado de lectura.
 * **reports**: reportes de publicaciones o comentarios, con estado y revisor.
 
-Las claves foráneas usan `ON DELETE CASCADE` para las interacciones y las publicaciones de un usuario. Las categorías y los catálogos geográficos usan `ON DELETE RESTRICT` donde corresponde para no dejar registros huérfanos. `reports` exige que el reporte apunte a una publicación o a un comentario mediante una restricción `CHECK`.
+Las claves foráneas usan `ON DELETE CASCADE` para las interacciones, las publicaciones y los tokens de recuperación de un usuario. Las categorías y los catálogos geográficos usan `ON DELETE RESTRICT` donde corresponde para no dejar registros huérfanos. `reports` exige que el reporte apunte a una publicación o a un comentario mediante una restricción `CHECK`.
 
 La documentación detallada del esquema está en [`docs/DATABASE.md`](docs/DATABASE.md).
 
@@ -282,6 +324,37 @@ El registro asigna automáticamente el rol `member`. Los roles del usuario auten
 
 Los seeders son idempotentes: se pueden ejecutar varias veces sin duplicar los catálogos.
 
+### Seeders y producción
+
+Los seeders se dividen en dos grupos. Los **esenciales** son datos que la aplicación necesita para funcionar y son seguros en producción. Los **de ejemplo** (llevan `-demo-` en el nombre) son datos para desarrollo y pruebas, y no se cargan en producción.
+
+| Seeder | Qué siembra | Grupo | En producción |
+| --- | --- | --- | --- |
+| `...-categories.cjs` | 7 categorías base (solo si la tabla está vacía) | Esencial | Se ejecuta |
+| `...-roles-and-permissions.cjs` | Roles `admin`, `moderator` y `member`, 14 permisos y sus relaciones | Esencial | Se ejecuta |
+| `...-document-types.cjs` | 6 tipos de documento (CC, CE, PA, TI, PPT, NIT) | Esencial | Se ejecuta |
+| `...-demo-locations.cjs` | Colombia, sus departamentos y ciudades principales | Ejemplo | Se omite |
+| `...-demo-tags.cjs` | 8 etiquetas de ejemplo | Ejemplo | Se omite |
+
+`npm run seeds:run` decide según `NODE_ENV`:
+
+- Con `NODE_ENV=production` solo se ejecutan los esenciales, y los de ejemplo avisan que fueron omitidos.
+- Con cualquier otro valor (o sin definirlo) se ejecutan todos.
+- `SEED_DEMO=true` fuerza los de ejemplo aunque `NODE_ENV` sea `production` (por ejemplo, en un entorno de demostración).
+
+```bash
+# Linux / macOS
+NODE_ENV=production npm run seeds:run
+
+# PowerShell
+$env:NODE_ENV="production"; npm run seeds:run
+```
+
+Para marcar un seeder nuevo como de ejemplo, incluye `-demo-` en el nombre del archivo y, al inicio de `up`, usa la guarda `shouldSeedDemo()` de `src/db/seedMode.cjs`. Los esenciales no la usan. `tests/seeders.test.js` comprueba esa regla.
+
+> En producción no hay ubicaciones sembradas, y las direcciones de usuario las necesitan. Antes de habilitar esa función hay que cargar el catálogo real de ciudades o usar `SEED_DEMO=true`.
+
+
 ## Pruebas
 
 Las pruebas cubren los flujos funcionales y la estructura de la base de datos:
@@ -291,7 +364,9 @@ Las pruebas cubren los flujos funcionales y la estructura de la base de datos:
 * Permisos de edición y eliminación de publicaciones y comentarios.
 * Me gusta, calificaciones y comentarios.
 * Perfil público y edición de perfil.
-* Presencia de las 21 tablas, catálogos iniciales y asociaciones nuevas.
+* Presencia de las 22 tablas, catálogos iniciales y asociaciones nuevas.
+* Soportes de documentos: tipo inválido, tamaño excedido, acceso de terceros (403) y borrado del archivo físico.
+* Recuperación de contraseña: respuesta idéntica exista o no el correo, hash del token en base de datos, token válido, reutilizado y vencido, y contraseñas inválidas. Usan un transporte de correo simulado, así que no envían correos reales.
 
 Requisitos:
 
@@ -334,10 +409,11 @@ npm run lint
 * Los roles, permisos, documentos, direcciones, etiquetas, favoritos, notificaciones y reportes existen en base de datos y modelos, pero aún no tienen flujos completos en la interfaz.
 * Falta implementar autorización por rol/permiso en rutas y controladores.
 * No hay paginación, búsqueda ni filtros por etiquetas.
-* No hay recuperación de contraseña, verificación de correo ni panel administrativo.
+* No hay verificación de correo ni panel administrativo completo. La recuperación de contraseña funciona, pero en producción hay que definir `MAIL_TRANSPORT` distinto de `json` y las variables `SMTP_*`; con `json` no se envía ningún correo. Tampoco hay limitación de intentos (rate limiting) en `/forgot-password`.
 * Las imágenes se almacenan en el sistema de archivos local; para producción se recomienda almacenamiento compartido u objeto.
 * Los formularios no incluyen protección CSRF. La cookie de autenticación es `httpOnly` y `sameSite=lax`, y se marca `secure` en producción.
 * `npm audit` reporta vulnerabilidades moderadas en dependencias transitivas de desarrollo. La única alerta de producción restante proviene de `uuid` dentro de Sequelize 6; corregirla requeriría una actualización mayor del ORM.
+* Los soportes de documentos se guardan en `storage/supports/` del servidor. En producción hay que montar esa carpeta como volumen o usar almacenamiento privado compartido, y respaldarla. El filtro valida el tipo MIME declarado, no el contenido del archivo.
 
 El detalle de pendientes y la guía de continuidad están en [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
@@ -345,6 +421,38 @@ El detalle de pendientes y la guía de continuidad están en [`docs/HANDOFF.md`]
 
 * [`docs/DATABASE.md`](docs/DATABASE.md): catálogo de tablas, relaciones, convenciones y cómo extender el esquema.
 * [`docs/HANDOFF.md`](docs/HANDOFF.md): estado actual, arquitectura, pendientes y checklist para el equipo entrante.
+
+## Pruebas end-to-end (Playwright)
+
+Las pruebas de `e2e/` abren la aplicación en un navegador real (Chromium) y
+recorren los flujos principales: registro e inicio de sesión, publicaciones
+(plato, receta y etiquetas), interacciones (me gusta, favoritos, calificación y
+comentarios), perfil, portada y búsqueda, reportes y panel de administración.
+
+### Requisitos
+
+- PostgreSQL en marcha (`docker compose up -d`) con migraciones y seeders
+  aplicados (`npm run test:setup`).
+- Navegador de Playwright, solo la primera vez: `npm run test:e2e:install`.
+
+### Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run test:e2e` | Ejecuta todas las pruebas en modo headless |
+| `npm run test:e2e:ui` | Abre el modo interactivo de Playwright |
+| `npx playwright test e2e/auth.spec.js` | Ejecuta un solo archivo |
+| `npx playwright show-report` | Abre el reporte HTML de la última corrida |
+
+### Cómo funciona
+
+- Playwright levanta la aplicación solo (`node src/app.js`) en el puerto 3399,
+  para no chocar con `npm run dev`. Usa la base de datos del `.env`.
+- Cada prueba crea sus propios usuarios, con nombre `e2e...`. Al terminar
+  la corrida, `e2e/global-teardown.js` borra esos usuarios y todo lo que crearon.
+- Las pruebas se ejecutan de una en una porque comparten la base de datos.
+- Si una prueba falla, `test-results/` guarda captura y traza para revisarla.
+
 
 ## Licencia
 

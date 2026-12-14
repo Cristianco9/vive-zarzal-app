@@ -1,0 +1,94 @@
+<%- include('../partials/header') %>
+
+<style>
+  .admin-table-wrap { overflow-x: auto; }
+  .admin-table { width: 100%; border-collapse: collapse; }
+  .admin-table th,
+  .admin-table td {
+    padding: 0.75rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  }
+  .doc-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+  .doc-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+</style>
+
+<main class="container section">
+  <div class="section-heading">
+    <h2>Verificación de documentos</h2>
+    <span class="muted"><%= documents.length %> en esta vista</span>
+  </div>
+
+  <nav class="doc-filters" aria-label="Filtrar documentos">
+    <a class="btn btn-small <%= status === 'pending' ? 'btn-primary' : 'btn-outline' %>" href="/admin/documents?status=pending">Pendientes (<%= counts.pending %>)</a>
+    <a class="btn btn-small <%= status === 'verified' ? 'btn-primary' : 'btn-outline' %>" href="/admin/documents?status=verified">Verificados (<%= counts.verified %>)</a>
+    <a class="btn btn-small <%= status === 'all' ? 'btn-primary' : 'btn-outline' %>" href="/admin/documents?status=all">Todos (<%= counts.all %>)</a>
+  </nav>
+
+  <% if (!documents.length) { %>
+    <div class="empty-state">
+      <p>No hay documentos en esta vista.</p>
+    </div>
+  <% } else { %>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Documento</th>
+            <th>Fechas</th>
+            <th>Soporte</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% documents.forEach((doc) => { %>
+            <tr>
+              <td>
+                <a href="/users/<%= doc.userId %>"><strong><%= doc.userName %></strong></a><br>
+                <span class="muted">@<%= doc.username %></span>
+              </td>
+              <td>
+                <%= doc.typeName %><br>
+                <span class="muted"><%= doc.documentNumber %></span>
+              </td>
+              <td>
+                <span class="muted">Expedición: <%= doc.issuedAt || '—' %></span><br>
+                <span class="muted">Vence: <%= doc.expiresAt || '—' %></span>
+              </td>
+              <td>
+                <% if (doc.hasSupport) { %>
+                  <a href="/admin/documents/<%= doc.id %>/support" target="_blank" rel="noopener">Ver soporte</a>
+                <% } else { %>
+                  <span class="muted">Sin soporte</span>
+                <% } %>
+              </td>
+              <td><%= doc.isVerified ? 'Verificado' : 'Pendiente' %></td>
+              <td>
+                <div class="doc-actions">
+                  <% if (!doc.isVerified) { %>
+                    <form action="/admin/documents/<%= doc.id %>/verify" method="post" class="inline-form">
+                      <%- csrfField() %>
+                      <input type="hidden" name="status" value="<%= status %>">
+                      <button type="submit" class="btn btn-small btn-primary" <%= doc.hasSupport ? '' : 'disabled title="Necesita un soporte para verificarse"' %>>Verificar</button>
+                    </form>
+                  <% } else { %>
+                    <form action="/admin/documents/<%= doc.id %>/revoke" method="post" class="inline-form">
+                      <%- csrfField() %>
+                      <input type="hidden" name="status" value="<%= status %>">
+                      <button type="submit" class="btn btn-small btn-outline">Revocar</button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>
