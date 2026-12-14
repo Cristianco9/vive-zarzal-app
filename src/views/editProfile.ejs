@@ -23,6 +23,7 @@
           enctype="multipart/form-data"
           class="form"
         >
+          <%- csrfField() %>
           <div class="form-group">
             <label for="avatar"><%= currentUser.avatarUrl ? 'Cambiar foto' : 'Elige una imagen' %></label>
             <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required>
