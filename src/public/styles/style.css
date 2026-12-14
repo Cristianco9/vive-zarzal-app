@@ -1342,3 +1342,12 @@ body > main {
   background: var(--surface);
   box-shadow: 0 2px 8px rgba(32, 24, 16, 0.04);
 }
+
+/* Compactar espacio entre categorias y buscador en el inicio */
+#categorias {
+  padding-bottom: 1rem;
+}
+
+#categorias + .section {
+  padding-top: 0.75rem;
+}
