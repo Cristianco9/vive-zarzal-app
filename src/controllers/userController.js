@@ -32,7 +32,7 @@ export const showProfile = async (req, res) => {
   }
 
   const publications = await Publication.findAll({
-    where: { userId: user.id },
+    where: { userId: user.id, isHidden: false },
     include: publicationSummaryInclude,
     order: [['createdAt', 'DESC']],
   });

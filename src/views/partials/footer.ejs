@@ -6,5 +6,28 @@
   </footer>
 
   <script src="/js/publicationForm.js" defer></script>
+  <script>
+    document.addEventListener("submit", function (e) {
+      const form = e.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const action = (form.getAttribute("action") || "").toLowerCase();
+      if (action.includes("/delete")) {
+        const ok = window.confirm("¿Seguro que quieres eliminar este elemento? Esta acción no se puede deshacer.");
+        if (!ok) {
+          e.preventDefault();
+          return;
+        }
+      }
+      const btn = form.querySelector("button[type='submit']");
+      if (btn && !btn.disabled) {
+        const label = btn.textContent.trim().toLowerCase();
+        btn.disabled = true;
+        if (label.includes("publicar")) btn.textContent = "Publicando...";
+        else if (label.includes("eliminar")) btn.textContent = "Eliminando...";
+        else if (label.includes("buscar")) btn.textContent = "Buscando...";
+        else btn.textContent = "Guardando...";
+      }
+    });
+  </script>
 </body>
 </html>
